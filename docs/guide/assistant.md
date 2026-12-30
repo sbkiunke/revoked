@@ -23,7 +23,7 @@ about it.
 
 ### Installing the program
 
-Every [release](https://github.com/argseby/revoked/releases/latest) carries
+Every [release](https://github.com/sbkiunke/revoked/releases/latest) carries
 `revoked-mcp` for macOS, Linux and Windows, named after the system and
 processor: `revoked-mcp-darwin-arm64` for a Mac with Apple silicon,
 `revoked-mcp-darwin-amd64` for an Intel Mac, `revoked-mcp-linux-amd64`,
@@ -35,7 +35,7 @@ On macOS or Linux:
 ```bash
 mkdir -p ~/.local/bin
 curl -fL -o ~/.local/bin/revoked-mcp \
-  https://github.com/argseby/revoked/releases/latest/download/revoked-mcp-darwin-arm64
+  https://github.com/sbkiunke/revoked/releases/latest/download/revoked-mcp-darwin-arm64
 chmod +x ~/.local/bin/revoked-mcp
 ```
 

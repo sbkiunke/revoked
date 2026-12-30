@@ -27,9 +27,9 @@ services:
     # a host that once built the checkout under this name kept that unstamped
     # copy and reported `dev`. Builds from source go through
     # docker-compose.build.yml. Pinning a release
-    # (ghcr.io/argseby/revoked:v0.35.0) makes an upgrade a deliberate change
+    # (ghcr.io/sbkiunke/revoked:v0.35.0) makes an upgrade a deliberate change
     # of tag.
-    image: ${REVOKED_IMAGE:-ghcr.io/argseby/revoked:latest}
+    image: ${REVOKED_IMAGE:-ghcr.io/sbkiunke/revoked:latest}
     # Every `up` checks the registry, so :latest moves on a plain redeploy
     # (Portainer included) and a stale local copy never shadows the release.
     pull_policy: always

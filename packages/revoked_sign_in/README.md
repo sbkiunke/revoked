@@ -2,7 +2,7 @@
 
 The official sign-in button and the panel it opens, drawn natively to the same
 spec as the web component in
-[`examples/sign-in-button`](https://github.com/argseby/revoked/tree/main/examples/sign-in-button). It runs on Android,
+[`examples/sign-in-button`](https://github.com/sbkiunke/revoked/tree/main/examples/sign-in-button). It runs on Android,
 iOS, macOS, Windows, Linux and the web, and uses no Material or Cupertino
 widgets, so it fits any design system.
 

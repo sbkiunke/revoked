@@ -39,7 +39,7 @@ tunnel (see [Dashboard](reverse-proxy.md#dashboard)).
 ## Install
 
 ```bash
-git clone https://github.com/argseby/revoked && cd revoked
+git clone https://github.com/sbkiunke/revoked && cd revoked
 cp .env.example .env                  # DOMAIN is the one required value
 docker compose --profile caddy up -d  # path A; B and C as in the table above
 docker compose logs api               # prints the DNS record to publish
@@ -146,10 +146,10 @@ A **git-backed** stack uses the compose path `docker-compose.yml`, with the
 - **Path C:** `docker-compose.network.yml` goes under *Additional paths*, and
   `PROXY_NETWORK` names the proxy's network.
 
-The stack runs the published image, `ghcr.io/argseby/revoked`, which carries
+The stack runs the published image, `ghcr.io/sbkiunke/revoked`, which carries
 its release; Portainer builds nothing, and every redeploy pulls the image, so
 `:latest` moves without *Re-pull image*. A release is pinned by setting
 `REVOKED_IMAGE` to the full image reference, such as
-`ghcr.io/argseby/revoked:v0.36.0`. A tag alone (`latest`, `:v0.36.0`) is not
+`ghcr.io/sbkiunke/revoked:v0.36.0`. A tag alone (`latest`, `:v0.36.0`) is not
 an image name, and the pull fails with *pull access denied*. Left unset, the
 stack runs `:latest`.

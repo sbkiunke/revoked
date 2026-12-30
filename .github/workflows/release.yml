@@ -9,9 +9,21 @@ permissions:
   contents: write
   repository-projects: write
 
+# One release at a time: two at once would pick the same version.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
+  checks:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
   release:
     name: Bump Version & Tag
+    needs: checks
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.new_version }}

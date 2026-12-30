@@ -10,7 +10,7 @@ description:
   de: Eine Notfallkarte im Scheckkartenformat. Ihr QR-Code zeigt Notfallkontakt, Allergien und Medikamente so, wie sie gerade im Tresor stehen.
 operator:
   name: Revoked
-  security: https://github.com/argseby/revoked/security
+  security: https://github.com/sbkiunke/revoked/security
 privacy_policy: https://revoked.link/privacy
 self_hostable: true
 languages: [de, en]

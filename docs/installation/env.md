@@ -22,7 +22,7 @@ no `.env` file needed there.
 | `SITE_ADDRESS` | `DOMAIN` | Only for the bundled Caddy: the address it serves and gets a certificate for. `localhost` serves a local test with Caddy's own certificate. |
 | `TRUSTED_PROXY_HEADER` | `X-Forwarded-For` | The header the reverse proxy passes the client's address in, which rate limits key on. Applied over the dashboard's setting at every start, reading the rightmost entry. Several names are comma-separated; `none` trusts no header, for a server reached without any proxy. |
 | `DASHBOARD_ACCESS` | `local` | Who reaches the `/_/` dashboard and the superuser sign-in. `local` answers only requests that reach the container directly — from the machine, or over an SSH tunnel — and returns `404` through a proxy. `public` serves them through the proxy too. See [Dashboard](reverse-proxy.md#dashboard). |
-| `REVOKED_IMAGE` | `ghcr.io/argseby/revoked:latest` | The server image to run, as a full image reference: a tag alone such as `latest` fails to pull. Pin a release, such as `ghcr.io/argseby/revoked:v0.36.0`: a new tag is pulled on the next `up`, while `:latest` only moves when the image is pulled again. The stack always runs this image and pulls it on every `up`; builds from source go through `docker-compose.build.yml`. |
+| `REVOKED_IMAGE` | `ghcr.io/sbkiunke/revoked:latest` | The server image to run, as a full image reference: a tag alone such as `latest` fails to pull. Pin a release, such as `ghcr.io/sbkiunke/revoked:v0.36.0`: a new tag is pulled on the next `up`, while `:latest` only moves when the image is pulled again. The stack always runs this image and pulls it on every `up`; builds from source go through `docker-compose.build.yml`. |
 
 ## Registration
 
@@ -44,7 +44,7 @@ no `.env` file needed there.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `BLOCKED_DOMAINS_FILE` | — | Path to a file listing domains that impersonate your server, in the format of the repository's [`blocked-domains.txt`](https://github.com/argseby/revoked/blob/main/blocked-domains.txt). Served at `GET /api/blocked-domains`. The app won't switch to a server named in your file or in the project's own list. Your file can add entries, not remove the project's, and `revoked.link` can never be blocked. The file is read on every request, so edits apply without a restart. In Docker, mount the file into the container and give its path there. |
+| `BLOCKED_DOMAINS_FILE` | — | Path to a file listing domains that impersonate your server, in the format of the repository's [`blocked-domains.txt`](https://github.com/sbkiunke/revoked/blob/main/blocked-domains.txt). Served at `GET /api/blocked-domains`. The app won't switch to a server named in your file or in the project's own list. Your file can add entries, not remove the project's, and `revoked.link` can never be blocked. The file is read on every request, so edits apply without a restart. In Docker, mount the file into the container and give its path there. |
 
 ## Mail
 

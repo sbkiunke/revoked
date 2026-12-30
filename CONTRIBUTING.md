@@ -109,8 +109,9 @@ no tag and no release.
 
 **What runs when:**
 
-- **Every PR and push** (`main`/`dev`): CI — Go build + tests, Flutter
-  analyze + tests.
+- **Every PR and every push to `main`**: CI — Go build + tests, Flutter
+  analyze + tests. On `main` it is the first part of the release workflow, and
+  nothing is released unless it passes.
 - **Merge to `main` with a `fix`/`feat`/`breaking` commit**: the release
   workflow tags, writes the changelog, creates the GitHub release, then
   builds the Linux, Windows and Android apps and attaches them to it.

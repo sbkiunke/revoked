@@ -12,9 +12,9 @@ description:
 install: npm install @kiunke.dev/revoked
 registry: https://www.npmjs.com/package/@kiunke.dev/revoked
 docs: https://docs.revoked.link/api/sdk/
-source: https://github.com/argseby/revoked/tree/main/packages/revoked-js
+source: https://github.com/sbkiunke/revoked/tree/main/packages/revoked-js
 license: MPL-2.0
 does: [share, collect, prove, connect]
-maintainers: [argseby]
+maintainers: [sbkiunke]
 built_by_revoked: true
 reviewed: 2026-11-15

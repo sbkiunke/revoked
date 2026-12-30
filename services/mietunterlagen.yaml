@@ -10,7 +10,7 @@ description:
   de: Mietunterlagen für jede Wohnung als ein Link, von der Besichtigung bis zum Mietvertrag. Ein Link endet, wenn seine Wohnung aus der Liste entfernt wird.
 operator:
   name: Revoked
-  security: https://github.com/argseby/revoked/security
+  security: https://github.com/sbkiunke/revoked/security
 privacy_policy: https://revoked.link/privacy
 self_hostable: true
 languages: [de, en]

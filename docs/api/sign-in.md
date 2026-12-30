@@ -40,7 +40,7 @@ REQUESTED_KEYS= npm start
 
 A phone cannot reach a callback at `localhost` on a computer. For a QR sign-in
 from a phone, `PUBLIC_URL` must be an origin the phone can reach, such as
-`https://shop.example.com`. The demo's [README](https://github.com/argseby/revoked/tree/main/examples/sign-in-demo)
+`https://shop.example.com`. The demo's [README](https://github.com/sbkiunke/revoked/tree/main/examples/sign-in-demo)
 covers its settings. The [sign-in lab](../labs/sign-in.md) also demonstrates
 editing and revoking a shared address.
 
@@ -105,7 +105,7 @@ The following route names are examples. Corner Shop calls them `/login/start`,
 ### 1. Button
 
 Copy `revoked-sign-in.js` from
-[`examples/sign-in-button`](https://github.com/argseby/revoked/tree/main/examples/sign-in-button)
+[`examples/sign-in-button`](https://github.com/sbkiunke/revoked/tree/main/examples/sign-in-button)
 to the service's static files, served here as `/revoked/revoked-sign-in.js`:
 
 ```html
@@ -122,7 +122,7 @@ On success, the browser navigates to `/account`. Without `done`, it reloads the
 current page. The component supplies the panel, QR code, check code and polling;
 `start` and `wait` are routes implemented by the service, not Revoked endpoints.
 A Content-Security-Policy needs `script-src 'self'` and `connect-src 'self'`.
-The [button README](https://github.com/argseby/revoked/tree/main/examples/sign-in-button#attributes)
+The [button README](https://github.com/sbkiunke/revoked/tree/main/examples/sign-in-button#attributes)
 lists appearance and language options.
 
 ### 2. Start route
@@ -207,7 +207,7 @@ it**, discovers its OIDC metadata, exchanges the code using the saved verifier,
 and verifies the tokens with its OIDC library. The saved state and nonce must
 also be checked. [Issuer validation](#finding-the-persons-server) explains this
 step. The demo implements it in
-[`auth.js`](https://github.com/argseby/revoked/blob/main/examples/sign-in-demo/src/auth.js).
+[`auth.js`](https://github.com/sbkiunke/revoked/blob/main/examples/sign-in-demo/src/auth.js).
 
 For a service accepting one explicitly configured issuer, the exchange can
 look like this. `oidc` is the `openid-client` import from the start example;
@@ -291,14 +291,14 @@ creating a session. An expired or already collected wait key returns `401`.
 The completed result is collected once. Responses containing pending sign-in
 data or session credentials use `Cache-Control: no-store`.
 
-[`server.js`](https://github.com/argseby/revoked/blob/main/examples/sign-in-demo/src/server.js)
-and [`signins.js`](https://github.com/argseby/revoked/blob/main/examples/sign-in-demo/src/signins.js)
+[`server.js`](https://github.com/sbkiunke/revoked/blob/main/examples/sign-in-demo/src/server.js)
+and [`signins.js`](https://github.com/sbkiunke/revoked/blob/main/examples/sign-in-demo/src/signins.js)
 provide the complete route and storage implementations.
 
 ### Native apps
 
 The Flutter package
-[`packages/revoked_sign_in`](https://github.com/argseby/revoked/tree/main/packages/revoked_sign_in)
+[`packages/revoked_sign_in`](https://github.com/sbkiunke/revoked/tree/main/packages/revoked_sign_in)
 uses the same routes and draws a native button and panel. It adds
 `"client": "app"` to the wait request because it has no browser cookie jar:
 

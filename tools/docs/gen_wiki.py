@@ -368,7 +368,7 @@ def sidebar(nav, names) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("out", type=Path)
-    parser.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", "argseby/revoked"))
+    parser.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", "sbkiunke/revoked"))
     parser.add_argument("--ref", default=os.environ.get("GITHUB_SHA", "main"))
     parser.add_argument("--strict", action="store_true", help="fail on any broken link or leftover syntax")
     args = parser.parse_args()

@@ -9,13 +9,13 @@
 
 <br>
 
-**[Website](https://revoked.link)** &nbsp;·&nbsp; **[Docs](https://docs.revoked.link)** &nbsp;·&nbsp; **[Install the app](https://github.com/argseby/revoked/releases/latest)** &nbsp;·&nbsp; **[Developer API](https://docs.revoked.link/api/)** &nbsp;·&nbsp; **[Films](https://revoked.link/#film)**
+**[Website](https://revoked.link)** &nbsp;·&nbsp; **[Docs](https://docs.revoked.link)** &nbsp;·&nbsp; **[Install the app](https://github.com/sbkiunke/revoked/releases/latest)** &nbsp;·&nbsp; **[Developer API](https://docs.revoked.link/api/)** &nbsp;·&nbsp; **[Films](https://revoked.link/#film)**
 
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-0a0a0a?style=flat-square)](LICENSE)
 [![Status: experimental](https://img.shields.io/badge/status-experimental-0a0a0a?style=flat-square)](#try-it)
-[![Linux](https://img.shields.io/badge/Linux-0a0a0a?style=flat-square&logo=linux&logoColor=white)](https://github.com/argseby/revoked/releases/latest)
-[![Windows](https://img.shields.io/badge/Windows-0a0a0a?style=flat-square&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0id2hpdGUiIGQ9Ik0wIDBoMTEuNHYxMS40SDB6TTEyLjYgMEgyNHYxMS40SDEyLjZ6TTAgMTIuNmgxMS40VjI0SDB6TTEyLjYgMTIuNkgyNFYyNEgxMi42eiIvPjwvc3ZnPg==)](https://github.com/argseby/revoked/releases/latest)
-[![Android](https://img.shields.io/badge/Android-0a0a0a?style=flat-square&logo=android&logoColor=white)](https://github.com/argseby/revoked/releases/latest)
+[![Linux](https://img.shields.io/badge/Linux-0a0a0a?style=flat-square&logo=linux&logoColor=white)](https://github.com/sbkiunke/revoked/releases/latest)
+[![Windows](https://img.shields.io/badge/Windows-0a0a0a?style=flat-square&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0id2hpdGUiIGQ9Ik0wIDBoMTEuNHYxMS40SDB6TTEyLjYgMEgyNHYxMS40SDEyLjZ6TTAgMTIuNmgxMS40VjI0SDB6TTEyLjYgMTIuNkgyNFYyNEgxMi42eiIvPjwvc3ZnPg==)](https://github.com/sbkiunke/revoked/releases/latest)
+[![Android](https://img.shields.io/badge/Android-0a0a0a?style=flat-square&logo=android&logoColor=white)](https://github.com/sbkiunke/revoked/releases/latest)
 
 <sub>BUILT ON OPEN STANDARDS &nbsp;·&nbsp; OpenID Connect &nbsp;·&nbsp; Passkeys &nbsp;·&nbsp; SD-JWT VC &nbsp;·&nbsp; Token Status List &nbsp;·&nbsp; CardDAV &nbsp;·&nbsp; OpenAPI 3.1</sub>
 
@@ -101,7 +101,7 @@ no guarantees for stored data.
 A local server needs Go; step 2 then uses `http://localhost:3000`:
 
 ```bash
-git clone https://github.com/argseby/revoked && cd revoked
+git clone https://github.com/sbkiunke/revoked && cd revoked
 DOMAIN=localhost ALLOW_SIGNUPS=true go run ./cmd/revoked serve --http=127.0.0.1:3000
 ```
 
@@ -112,7 +112,7 @@ needs a domain and Docker with Compose; no Docker network has to exist
 beforehand.
 
 ```bash
-git clone https://github.com/argseby/revoked && cd revoked
+git clone https://github.com/sbkiunke/revoked && cd revoked
 cp .env.example .env                  # set DOMAIN
 docker compose --profile caddy up -d  # bundled Caddy with automatic HTTPS
 docker compose logs api               # prints the DNS record to publish
@@ -210,7 +210,7 @@ console.log(revoked.links.url(link));   // the share follows every change to the
 source, tests and releases. Planned work is on the
 [roadmap](https://docs.revoked.link/roadmap/). The README images, the
 website's films and the white paper live in
-[revoked-misc](https://github.com/argseby/revoked-misc).
+[revoked-misc](https://github.com/sbkiunke/revoked-misc).
 
 ## Licence
 
