@@ -268,6 +268,18 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      # Last: the server downloads the new image. The address is a secret, because anyone who
+      # has it can redeploy the app.
+      - name: Update the server
+        env:
+          WEBHOOK: ${{ secrets.PORTAINER_WEBHOOK }}
+        run: |
+          if [ -z "$WEBHOOK" ]; then
+            echo "::notice::The secret PORTAINER_WEBHOOK is not set, so no server was updated."
+          else
+            curl --fail --silent --show-error --output /dev/null --retry 3 --max-time 60 --request POST "$WEBHOOK"
+          fi
+
   apps:
     name: App builds
     needs: release
