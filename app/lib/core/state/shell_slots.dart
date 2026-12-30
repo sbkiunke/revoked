@@ -15,14 +15,24 @@ import 'package:revoked_app/core/widgets/app_filter_menu.dart';
 /// it inside an `Observer`, so whatever the screen reads to build it — a
 /// record count, an editing flag — keeps the bar in step with the store.
 class ShellSlot {
-  final ObservableList<WidgetBuilder> _claims = ObservableList();
+  final ObservableList<(WidgetBuilder, String)> _claims = ObservableList();
 
-  WidgetBuilder? get builder => _claims.isEmpty ? null : _claims.last;
+  /// Where the shell is, noted with each claim. Set by the shell as it
+  /// builds, so before any screen on that page can claim.
+  String location = '';
+
+  WidgetBuilder? get builder => _claims.isEmpty ? null : _claims.last.$1;
+
+  /// The claim of the page at [path] itself. A detail page sliding away on a
+  /// phone holds its claim until it is gone; the list coming back must not
+  /// show that title, and its back arrow, in the meantime.
+  WidgetBuilder? builderAt(String path) =>
+      _claims.where((c) => c.$2 == path).lastOrNull?.$1;
 
   void claim(WidgetBuilder builder) => runInAction(() {
     _claims
-      ..remove(builder)
-      ..add(builder);
+      ..removeWhere((c) => c.$1 == builder)
+      ..add((builder, location));
   });
 
   /// [claim] for a list screen with detail pages above it. Opened straight
@@ -33,17 +43,17 @@ class ShellSlot {
   void claimFrom(BuildContext context, WidgetBuilder builder) {
     final onTop = ModalRoute.of(context)?.isCurrent ?? true;
     runInAction(() {
-      _claims.remove(builder);
+      _claims.removeWhere((c) => c.$1 == builder);
       if (onTop) {
-        _claims.add(builder);
+        _claims.add((builder, location));
       } else {
-        _claims.insert(0, builder);
+        _claims.insert(0, (builder, location));
       }
     });
   }
 
   void release(WidgetBuilder builder) =>
-      runInAction(() => _claims.remove(builder));
+      runInAction(() => _claims.removeWhere((c) => c.$1 == builder));
 }
 
 /// What the active screen puts in the shell's top bar.

@@ -1,20 +1,20 @@
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:go_router/go_router.dart';
+import 'package:revoked_app/core/design/app_colors.dart';
 import 'package:revoked_app/core/design/app_icons.dart';
 import 'package:revoked_app/core/design/radius.dart';
 import 'package:revoked_app/core/design/spacing.dart';
 import 'package:revoked_app/core/state/sheet_tracker.dart';
-import 'package:revoked_app/core/design/text_styles.dart';
 import 'package:revoked_app/core/router/app_router.dart';
 import 'package:revoked_app/core/state/shell_slots.dart';
 import 'package:revoked_app/core/stores.dart';
 import 'package:revoked_app/core/widgets/app_bar_title.dart';
 import 'package:revoked_app/core/widgets/app_button.dart';
 import 'package:revoked_app/core/widgets/app_search_field.dart';
-import 'package:revoked_app/core/widgets/app_focus_ring.dart';
 import 'package:revoked_app/core/widgets/app_key_hint.dart';
 import 'package:revoked_app/core/widgets/app_options_sheet.dart';
 import 'package:revoked_app/core/widgets/feature_notice.dart';
@@ -23,6 +23,7 @@ import 'package:revoked_app/features/shell/view/account_menu.dart';
 import 'package:revoked_app/features/shell/view/link_search_sheet.dart';
 import 'package:revoked_app/features/shell/utils/new_actions.dart';
 import 'package:revoked_app/features/shell/view/new_picker.dart';
+import 'package:revoked_app/features/shell/view/shell_navigation.dart';
 
 /// One of the shell's places, keyed by its root in `AppRoutes.allDestinations`.
 class _Destination {
@@ -31,6 +32,8 @@ class _Destination {
   final String label;
 
   const _Destination(this.route, this.icon, this.label);
+
+  ShellNavItem get item => (icon: icon, label: label);
 }
 
 const _places = [
@@ -150,10 +153,11 @@ class _AppShellState extends State<AppShell> {
     );
   }
 
-  /// The screen's own title, or the place's name while it has none.
-  Widget _title(String? root) {
-    final onNotifications = GoRouterState.of(context).uri.path
-        .startsWith(AppRoutes.notifications);
+  /// The screen's own title, or the place's name while it has none. On a
+  /// list only its own claim counts: see [ShellSlot.builderAt].
+  Widget _title(String? root, {required bool isSubPage}) {
+    final path = GoRouterState.of(context).uri.path;
+    final onNotifications = path.startsWith(AppRoutes.notifications);
     final fallback = root != null
         ? _places.firstWhere((d) => d.route == root).label
         : onNotifications
@@ -161,7 +165,10 @@ class _AppShellState extends State<AppShell> {
         : 'Settings';
     return Observer(
       builder: (context) =>
-          ShellSlots.title.builder?.call(context) ??
+          (isSubPage
+                  ? ShellSlots.title.builder
+                  : ShellSlots.title.builderAt(path))
+              ?.call(context) ??
           AppBarTitle(title: fallback),
     );
   }
@@ -244,19 +251,24 @@ class _AppShellState extends State<AppShell> {
 
   Widget _build(BuildContext context) {
     final path = GoRouterState.of(context).uri.path;
+    ShellSlots.title.location = path;
     final root = AppRoutes.rootOf(path);
     final destination = AppRoutes.destinationOf(path);
     if (destination != null) _lastRoot = root!;
     final width = MediaQuery.sizeOf(context).width;
-    if (width < AppSpacing.narrowWidth) {
-      final isSubPage = path != (root ?? AppRoutes.settings);
-      return _narrow(root, destination, path, isSubPage: isSubPage);
-    }
-    return _wide(
-      root,
-      destination,
-      path,
-      sidebar: width >= AppSpacing.wideWidth,
+    final isSubPage = path != (root ?? AppRoutes.settings);
+    return _BackToHome(
+      path: path,
+      parent: isSubPage ? root ?? AppRoutes.settings : null,
+      child: width < AppSpacing.narrowWidth
+          ? _narrow(root, destination, path, isSubPage: isSubPage)
+          : _wide(
+              root,
+              destination,
+              path,
+              isSubPage: isSubPage,
+              sidebar: width >= AppSpacing.wideWidth,
+            ),
     );
   }
 
@@ -303,7 +315,7 @@ class _AppShellState extends State<AppShell> {
                 child: Center(child: AccountMenu()),
               ),
         titleSpacing: isSubPage ? AppSpacing.lg : AppSpacing.xs,
-        title: _titleInBody ? null : _title(root),
+        title: _titleInBody ? null : _title(root, isSubPage: isSubPage),
         actions: [
           _slot(ShellSlots.action),
           ?search?.button(),
@@ -327,39 +339,14 @@ class _AppShellState extends State<AppShell> {
   Widget _bottomBar(int? destination) {
     final shown = _shownDestinations();
     final onBar = shown.take(_phoneBarDestinations).toList();
-    // A place past the bar, or one the person hid, shows More as current.
-    final resting = destination ?? AppRoutes.destinationOf(_lastRoot) ?? 0;
-    final bar = NavigationBar(
-      selectedIndex: min(resting, onBar.length),
-      onDestinationSelected: (i) => i == onBar.length ? _openMore() : _go(i),
-      destinations: [
-        for (final d in onBar)
-          NavigationDestination(icon: Icon(d.icon), label: d.label),
-        const NavigationDestination(
-          icon: Icon(AppIcons.threeDots),
-          label: 'More',
-        ),
+    return ShellBottomBar(
+      // A place past the bar shows More as current; on Settings none is.
+      selected: destination == null ? null : min(destination, onBar.length),
+      onSelected: (i) => i == onBar.length ? _openMore() : _go(i),
+      items: [
+        for (final d in onBar) d.item,
+        (icon: AppIcons.threeDots, label: 'More'),
       ],
-    );
-    if (destination != null) return bar;
-    // On Settings no tab is current, so none looks it.
-    final scheme = Theme.of(context).colorScheme;
-    final theme = NavigationBarTheme.of(context);
-    return NavigationBarTheme(
-      data: theme.copyWith(
-        indicatorColor: Colors.transparent,
-        iconTheme: WidgetStatePropertyAll(
-          IconThemeData(size: 24, color: scheme.onSurfaceVariant),
-        ),
-        labelTextStyle: WidgetStatePropertyAll(
-          TextStyle(
-            fontSize: AppTextSize.small,
-            fontWeight: FontWeight.w500,
-            color: scheme.onSurfaceVariant,
-          ),
-        ),
-      ),
-      child: bar,
     );
   }
 
@@ -367,9 +354,9 @@ class _AppShellState extends State<AppShell> {
     String? root,
     int? destination,
     String path, {
+    required bool isSubPage,
     required bool sidebar,
   }) {
-    final scheme = Theme.of(context).colorScheme;
     final shown = _shownDestinations();
     // A page's own "New …" belongs to its list. A detail page has its own
     // actions, and the navigation's New is always at hand; only Shares keeps
@@ -382,6 +369,7 @@ class _AppShellState extends State<AppShell> {
     final onSettings =
         path == AppRoutes.settings || path.startsWith('${AppRoutes.settings}/');
     return Scaffold(
+      backgroundColor: Theme.of(context).colorScheme.canvas,
       body: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -393,86 +381,112 @@ class _AppShellState extends State<AppShell> {
               onNew: () => _openNew(root),
             )
           else
-            NavigationRail(
+            ShellRail(
               // Settings follows the places as one more destination, so it
               // looks and sits like them.
-              selectedIndex: onSettings ? shown.length : destination,
-              onDestinationSelected: (i) =>
+              selected: onSettings ? shown.length : destination,
+              onSelected: (i) =>
                   i == shown.length ? context.go(AppRoutes.settings) : _go(i),
-              labelType: NavigationRailLabelType.all,
-              // A phone on its side is this wide but too short for every place.
-              scrollable: true,
               // On the rail rather than in a top bar of their own, so the
               // page starts at the top of the window.
-              leading: Padding(
-                padding: const EdgeInsets.only(
-                  top: AppSpacing.xs,
-                  bottom: AppSpacing.md,
-                ),
-                child: _RailCommandPanel(
-                  notificationsSelected: path == AppRoutes.notifications,
-                  onNew: () => _openNew(root),
-                ),
+              leading: _RailCommandPanel(
+                notificationsSelected: path == AppRoutes.notifications,
+                onNew: () => _openNew(root),
               ),
-              destinations: [
-                for (final d in [
-                  ...shown,
-                  const _Destination(
-                    AppRoutes.settings,
-                    AppIcons.personGear,
-                    'Settings',
-                  ),
-                ])
-                  NavigationRailDestination(
-                    icon: Icon(d.icon),
-                    // The rail is as wide as its longest label, so a long
-                    // name ("Works with Revoked") wraps instead of taking
-                    // the room the top bar needs.
-                    label: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 80),
-                      child: Text(
-                        d.label,
-                        maxLines: 2,
-                        textAlign: TextAlign.center,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ),
+              items: [
+                for (final d in shown) d.item,
+                (icon: AppIcons.personGear, label: 'Settings'),
               ],
             ),
-          VerticalDivider(width: 1, thickness: 1, color: scheme.outlineVariant),
           Expanded(
-            child: Scaffold(
-              // Pages that name themselves need no bar: the sidebar or the
-              // rail carries search, the link field and notifications.
-              appBar: _titleInBody
-                  ? null
-                  : AppBar(
-                      titleSpacing: AppSpacing.screenH(context),
-                      title: _title(root),
-                      actions: [
-                        _slot(ShellSlots.action),
-                        // The sidebar carries its own "Open link or go to", so it is not repeated.
-                        // A mid-sized window keeps the bar's room for the title and
-                        // the page's action, and searches from an icon.
-                        // Beside a list's Search and filter a field would read as
-                        // the list's own search, so it stays an icon there.
-                        // The rail has the link button, so no search field here.
-                        // The list's search, filters and order, behind one button
-                        // that opens them under it; an empty list keeps it too.
-                        if (listSearch != null)
-                          Padding(
-                            padding: const EdgeInsets.only(left: AppSpacing.xs),
-                            child: listSearch.button(),
-                          ),
-                        SizedBox(width: AppSpacing.screenH(context)),
-                      ],
-                    ),
-              body: _body(path),
+            child: _PagePanel(
+              margin: sidebar ? AppSpacing.md : AppSpacing.sm,
+              child: Scaffold(
+                // Pages that name themselves need no bar: the sidebar or the
+                // rail carries search, the link field and notifications.
+                appBar: _titleInBody
+                    ? null
+                    : AppBar(
+                        titleSpacing: AppSpacing.screenH(context),
+                        title: _title(root, isSubPage: isSubPage),
+                        actions: [
+                          _slot(ShellSlots.action),
+                          // The sidebar carries its own "Open link or go to", so it is not repeated.
+                          // A mid-sized window keeps the bar's room for the title and
+                          // the page's action, and searches from an icon.
+                          // Beside a list's Search and filter a field would read as
+                          // the list's own search, so it stays an icon there.
+                          // The rail has the link button, so no search field here.
+                          // The list's search, filters and order, behind one button
+                          // that opens them under it; an empty list keeps it too.
+                          if (listSearch != null)
+                            Padding(
+                              padding: const EdgeInsets.only(
+                                left: AppSpacing.xs,
+                              ),
+                              child: listSearch.button(),
+                            ),
+                          SizedBox(width: AppSpacing.screenH(context)),
+                        ],
+                      ),
+                body: _body(path),
+              ),
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The page beside the navigation: a rounded panel on the canvas, clear of
+/// the status bar. Its foot runs under the home indicator, so a list there
+/// scrolls through instead of stopping above it.
+class _PagePanel extends StatelessWidget {
+  final double margin;
+  final Widget child;
+
+  const _PagePanel({required this.margin, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      left: false,
+      bottom: false,
+      minimum: EdgeInsets.fromLTRB(0, margin, margin, margin),
+      child: Padding(
+        padding: EdgeInsets.only(bottom: margin),
+        child: ClipRRect(borderRadius: AppRadius.allPanel, child: child),
+      ),
+    );
+  }
+}
+
+/// The phone's back button, on Android: one level up from a page opened
+/// straight at its address, then Home, and only from Home out of the app.
+class _BackToHome extends StatelessWidget {
+  final String path;
+
+  /// The list a page belongs to; null on the list itself.
+  final String? parent;
+  final Widget child;
+
+  const _BackToHome({
+    required this.path,
+    required this.parent,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final android = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+    final home = AppRoutes.destinations.first;
+    return PopScope(
+      canPop: !android || path == home,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) context.go(parent ?? home);
+      },
+      child: child,
     );
   }
 }
@@ -495,18 +509,6 @@ class _Sidebar extends StatelessWidget {
   /// Home has its own icon beside New rather than a second navigation row.
   bool _isHome(int i) => shown[i].route == AppRoutes.overview;
 
-  _SidebarItem _item(int i) => _SidebarItem(
-    icon: shown[i].icon,
-    label: shown[i].label,
-    selected: destination == i,
-    onTap: () => onSelect(i),
-  );
-
-  List<Widget> _navigation(BuildContext context) => [
-    for (var i = 0; i < shown.length; i++)
-      if (!_isHome(i)) _item(i),
-  ];
-
   static const double width = 256;
 
   @override
@@ -515,6 +517,11 @@ class _Sidebar extends StatelessWidget {
     final onSettings = path.startsWith(AppRoutes.settings);
     final onNotifications = path.startsWith(AppRoutes.notifications);
     final homeIndex = shown.indexWhere((d) => d.route == AppRoutes.overview);
+    final places = [
+      for (var i = 0; i < shown.length; i++)
+        if (!_isHome(i)) i,
+    ];
+    final current = places.indexOf(destination ?? -1);
     return SizedBox(
       width: width,
       child: SafeArea(
@@ -535,17 +542,17 @@ class _Sidebar extends StatelessWidget {
                 container: true,
                 explicitChildNodes: true,
                 label: 'Main navigation',
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [..._navigation(context)],
+                child: ShellPlaceList(
+                  selected: current < 0 ? null : current,
+                  onSelected: (i) => onSelect(places[i]),
+                  items: [for (final i in places) shown[i].item],
                 ),
               ),
               const Spacer(),
-              _SidebarItem(
-                icon: AppIcons.personGear,
-                label: 'Settings',
-                selected: onSettings,
-                onTap: () => context.go(AppRoutes.settings),
+              ShellPlaceList(
+                selected: onSettings ? 0 : null,
+                onSelected: (_) => context.go(AppRoutes.settings),
+                items: const [(icon: AppIcons.personGear, label: 'Settings')],
               ),
             ],
           ),
@@ -576,7 +583,7 @@ class _SidebarCommandPanel extends StatelessWidget {
       icon: AppIcons.plus,
       label: 'New',
       size: AppButtonSize.small,
-      borderRadius: AppRadius.allMd,
+      borderRadius: AppRadius.allPill,
       tooltip: 'Create something new (N)',
       onTap: onNew,
     );
@@ -586,17 +593,15 @@ class _SidebarCommandPanel extends StatelessWidget {
             selected: homeSelected,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                borderRadius: AppRadius.allMd,
-                color: homeSelected
-                    ? scheme.secondaryContainer
-                    : Colors.transparent,
+                borderRadius: AppRadius.allPill,
+                color: homeSelected ? scheme.canvasMarked : Colors.transparent,
               ),
               child: AppButton(
                 icon: AppIcons.home,
                 label: 'Home',
                 style: AppButtonStyle.ghost,
                 size: AppButtonSize.small,
-                borderRadius: AppRadius.allMd,
+                borderRadius: AppRadius.allPill,
                 onTap: onHome,
               ),
             ),
@@ -604,19 +609,14 @@ class _SidebarCommandPanel extends StatelessWidget {
     final bell = _NotificationBell(
       selected: notificationsSelected,
       size: AppButtonSize.small,
-      borderRadius: AppRadius.allMd,
+      borderRadius: AppRadius.allPill,
     );
     return Semantics(
       container: true,
       explicitChildNodes: true,
       label: 'Workspace controls',
       child: Material(
-        color: scheme.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: AppRadius.allLg,
-          side: BorderSide(color: scheme.outlineVariant),
-        ),
-        clipBehavior: Clip.antiAlias,
+        type: MaterialType.transparency,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -631,120 +631,52 @@ class _SidebarCommandPanel extends StatelessWidget {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(
-                AppSpacing.md,
                 AppSpacing.xxs,
-                AppSpacing.md,
+                AppSpacing.xxs,
+                AppSpacing.xxs,
                 AppSpacing.md,
               ),
               child: AppSearchTrigger(
                 icon: AppIcons.search,
                 hint: 'Search everything…',
                 compact: true,
-                outlined: true,
                 height: AppButton.normalExtent,
-                borderRadius: AppRadius.allMd,
+                borderRadius: AppRadius.allPill,
                 trailing: const AppKeyHint('/'),
                 onTap: () => openLinkSearchSheet(context),
               ),
             ),
-            DecoratedBox(
-              decoration: BoxDecoration(
-                border: Border(top: BorderSide(color: scheme.outlineVariant)),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                child: Builder(
-                  builder: (context) {
-                    final navigation = Row(
-                      children: [
-                        if (home case final home?) ...[
-                          Flexible(child: home),
-                          AppSpacing.gapXs,
-                        ],
-                        bell,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxs),
+              child: Builder(
+                builder: (context) {
+                  final navigation = Row(
+                    children: [
+                      if (home case final home?) ...[
+                        Flexible(child: home),
+                        AppSpacing.gapXs,
                       ],
+                      bell,
+                    ],
+                  );
+                  // Large text has no room for all three on one line.
+                  if (MediaQuery.textScalerOf(context).scale(16) > 22) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [navigation, AppSpacing.gapSm, create],
                     );
-                    // Large text has no room for all three on one line.
-                    if (MediaQuery.textScalerOf(context).scale(16) > 22) {
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [navigation, AppSpacing.gapSm, create],
-                      );
-                    }
-                    return Row(
-                      children: [
-                        Expanded(child: navigation),
-                        AppSpacing.gapSm,
-                        create,
-                      ],
-                    );
-                  },
-                ),
+                  }
+                  return Row(
+                    children: [
+                      Expanded(child: navigation),
+                      AppSpacing.gapSm,
+                      create,
+                    ],
+                  );
+                },
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SidebarItem extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _SidebarItem({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.selected = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final foreground = selected ? scheme.onSurface : scheme.onSurfaceVariant;
-    final text = AppText(label, maxLines: 1, overflow: TextOverflow.ellipsis);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.xxs),
-      child: Semantics(
-        button: true,
-        selected: selected,
-        label: label,
-        excludeSemantics: true,
-        child: AppFocusRing(
-          child: Material(
-            type: MaterialType.transparency,
-            child: InkWell(
-              onTap: onTap,
-              borderRadius: AppRadius.allMd,
-              child: Container(
-                height: AppSpacing.minTarget,
-                padding: const EdgeInsets.only(right: AppSpacing.md),
-                decoration: BoxDecoration(
-                  color: selected ? scheme.secondaryContainer : null,
-                  borderRadius: AppRadius.allMd,
-                ),
-                child: Row(
-                  children: [
-                    // The current place is marked by more than a tint: an
-                    // ink bar, the bold label and the darker icon.
-                    Container(
-                      width: 3,
-                      height: AppSpacing.xl,
-                      color: selected ? scheme.primary : Colors.transparent,
-                    ),
-                    const SizedBox(width: AppSpacing.md - 3),
-                    Icon(icon, size: 20, color: foreground),
-                    AppSpacing.gapMd,
-                    Expanded(child: selected ? text.bold : text),
-                  ],
-                ),
-              ),
-            ),
-          ),
         ),
       ),
     );
@@ -762,7 +694,7 @@ class _NotificationBell extends StatelessWidget {
   const _NotificationBell({
     this.selected = false,
     this.size = AppButtonSize.normal,
-    this.borderRadius = AppRadius.allMd,
+    this.borderRadius = AppRadius.allPill,
   });
 
   @override
@@ -779,7 +711,7 @@ class _NotificationBell extends StatelessWidget {
               Positioned.fill(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: scheme.secondaryContainer,
+                    color: scheme.canvasMarked,
                     borderRadius: borderRadius,
                   ),
                 ),
@@ -840,12 +772,7 @@ class _RailCommandPanel extends StatelessWidget {
       explicitChildNodes: true,
       label: 'Workspace controls',
       child: Material(
-        color: scheme.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: AppRadius.allLg,
-          side: BorderSide(color: scheme.outlineVariant),
-        ),
-        clipBehavior: Clip.antiAlias,
+        type: MaterialType.transparency,
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.xxs),
           child: Column(

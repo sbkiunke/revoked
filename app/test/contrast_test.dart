@@ -60,6 +60,10 @@ void main() {
       'danger on its tint': (s.danger, s.dangerContainer),
       'revoke button': (s.onDangerFill, s.dangerFill),
       'tooltip': (s.onInverseSurface, s.inverseSurface),
+      'value card': (s.onValueCard, s.valueCard),
+      'secondary text on the value card': (s.onValueCardMuted, s.valueCard),
+      'sidebar on the canvas': (s.onSurfaceVariant, s.canvas),
+      'current place in the sidebar': (s.onSurface, s.canvasMarked),
     };
 
     // Not text, but still has to be seen, at 3:1: a field's edge, the focus

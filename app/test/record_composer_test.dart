@@ -145,6 +145,8 @@ void main() {
       await open(tester);
       await tester.enterText(field(Stores.vault.recordLabel), 'My note');
       await tester.enterText(field(Stores.vault.recordValue), 'hello');
+      await tester.ensureVisible(find.text('Mask value'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Mask value'));
       await tester.pumpAndSettle();
       expect(

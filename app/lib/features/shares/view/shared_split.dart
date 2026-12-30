@@ -1,8 +1,11 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:go_router/go_router.dart';
 
 import 'package:revoked_app/core/design/app_icons.dart';
 import 'package:revoked_app/core/design/spacing.dart';
+import 'package:revoked_app/core/router/app_router.dart';
 import 'package:revoked_app/core/widgets/app_empty_state.dart';
+import 'package:revoked_app/core/widgets/app_swipe_back.dart';
 import 'package:revoked_app/core/state/shell_slots.dart';
 import 'package:revoked_app/features/shares/view/shares_screen.dart';
 
@@ -62,13 +65,13 @@ class _SharedSplitState extends State<SharedSplit> {
         ],
       );
     }
-    if (widget.selectedId != null) return widget.child;
-    // The navigator stays mounted, out of sight, so the route keeps its place.
-    return Stack(
-      children: [
-        Offstage(child: widget.child),
-        list,
-      ],
+    // The navigator stays mounted, out of sight, so the route keeps its
+    // place; and so does the list under an open link, for the way back.
+    return AppSwipeBack(
+      open: widget.selectedId != null,
+      onBack: () => context.go(AppRoutes.shared),
+      below: list,
+      child: widget.child,
     );
   }
 }

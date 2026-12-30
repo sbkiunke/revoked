@@ -21,6 +21,7 @@ import 'package:revoked_app/features/requests/view/request_detail_screen.dart';
 import 'package:revoked_app/features/shares/view/share_detail_screen.dart';
 import 'package:revoked_app/features/shares/view/shared_split.dart';
 import 'package:revoked_app/features/shares/view/shares_screen.dart';
+import 'package:revoked_app/features/shell/view/shell_navigation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// The shell's four destinations replaced Vault · Links · Requests ·
@@ -322,8 +323,8 @@ void main() {
 
   testWidgets('a phone gets the bottom bar and one New button', (tester) async {
     await signedIn(tester, size: const Size(400, 800));
-    expect(find.byType(NavigationBar), findsOneWidget);
-    expect(find.byType(NavigationRail), findsNothing);
+    expect(find.byType(ShellBottomBar), findsOneWidget);
+    expect(find.byType(ShellRail), findsNothing);
     // Each page carries its own create action, so New sits under More.
     expect(find.byType(FloatingActionButton), findsNothing);
     expect(find.byTooltip('Open link or go to'), findsOneWidget);
@@ -334,13 +335,13 @@ void main() {
 
   testWidgets('a mid-sized window gets the rail', (tester) async {
     await signedIn(tester, size: const Size(800, 800));
-    expect(find.byType(NavigationRail), findsOneWidget);
-    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byType(ShellRail), findsOneWidget);
+    expect(find.byType(ShellBottomBar), findsNothing);
     expect(find.byType(FloatingActionButton), findsNothing);
     // The rail carries New as an icon under the account.
     expect(
       find.descendant(
-        of: find.byType(NavigationRail),
+        of: find.byType(ShellRail),
         matching: find.byTooltip('Create something new (N)'),
       ),
       findsOneWidget,
@@ -359,10 +360,10 @@ void main() {
     final router = await signedIn(tester, size: const Size(900, 800));
     router.go(AppRoutes.settings);
     await tester.pumpAndSettle();
-    expect(find.byType(NavigationRail), findsOneWidget);
+    expect(find.byType(ShellRail), findsOneWidget);
     expect(
       find.descendant(
-        of: find.byType(NavigationRail),
+        of: find.byType(ShellRail),
         matching: find.byTooltip('Open link or go to'),
       ),
       findsOneWidget,
@@ -396,8 +397,8 @@ void main() {
 
   testWidgets('a wide window gets the sidebar', (tester) async {
     await signedIn(tester, size: const Size(1200, 800));
-    expect(find.byType(NavigationRail), findsNothing);
-    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byType(ShellRail), findsNothing);
+    expect(find.byType(ShellBottomBar), findsNothing);
     // The sidebar carries it, beside New, so the top bar does not repeat it.
     expect(find.text('Search everything…'), findsOneWidget);
     expect(find.byTooltip('Open link or go to'), findsNothing);
