@@ -8,8 +8,8 @@
 
 [project]
 site_name = "Revoked"
-site_url = "https://argseby.github.io/revoked/"
-repo_url = "https://github.com/argseby/revoked"
+site_url = "https://sbkiunke.github.io/revoked/"
+repo_url = "https://github.com/sbkiunke/revoked"
 docs_dir = "docs"
 
 nav = [

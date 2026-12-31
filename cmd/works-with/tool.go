@@ -41,7 +41,7 @@ var (
 )
 
 // The project's own repository: a tool there counts as built by Revoked.
-const officialSource = "https://github.com/argseby/"
+const officialSource = "https://github.com/sbkiunke/"
 
 const maxInstall = 120
 

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:revoked_app/core/design/app_colors.dart';
+import 'package:revoked_app/core/design/page_transitions.dart';
 import 'package:revoked_app/core/design/radius.dart';
 import 'package:revoked_app/core/design/text_styles.dart';
 import 'package:revoked_app/core/design/spacing.dart';
@@ -91,11 +92,11 @@ class AppTheme {
   static ThemeData build(Brightness brightness) {
     final scheme = AppTheme.scheme(brightness);
 
-    // One background for every surface — page, card, sheet, dialog, menu, bar.
-    // Material 3 tints each of those a different shade by elevation, which
-    // reads as a patchwork of near-but-not-quite backgrounds. Separation here
-    // comes from the outline and the modal scrim instead, so `surfaceTintColor`
-    // is switched off everywhere rather than left to blend elevation back in.
+    // One background for the page and everything laid over it: sheet, dialog,
+    // menu, bar. Material 3 tints each of those a different shade by
+    // elevation, which reads as a patchwork of near-but-not-quite backgrounds,
+    // so `surfaceTintColor` is switched off everywhere. Cards are the one
+    // step away from it: a warm fill without a line around it.
     final surface = scheme.surface;
     final outline = BorderSide(color: scheme.outlineVariant);
 
@@ -184,15 +185,20 @@ class AppTheme {
         ),
         clipBehavior: Clip.antiAlias,
       ),
+      pageTransitionsTheme: PageTransitionsTheme(
+        builders: {
+          for (final platform in TargetPlatform.values)
+            platform: AppPageTransitions(
+              const PageTransitionsTheme().builders[platform],
+            ),
+        },
+      ),
       cardTheme: CardThemeData(
-        color: surface,
+        color: scheme.surfaceContainer,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         margin: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(
-          borderRadius: AppRadius.allLg,
-          side: outline,
-        ),
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.allLg),
       ),
       menuTheme: MenuThemeData(
         style: MenuStyle(
@@ -265,7 +271,7 @@ class AppTheme {
         focusElevation: 0,
         hoverElevation: 0,
         highlightElevation: 0,
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.allLg),
+        shape: const StadiumBorder(),
         // The proportions of a primary `AppButton`, only tall enough to be a
         // comfortable thumb target, so New looks the same on every size.
         extendedSizeConstraints: const BoxConstraints.tightFor(
@@ -277,70 +283,18 @@ class AppTheme {
           fontWeight: FontWeight.w600,
         ),
       ),
+      // A step darker once the page has scrolled under it, in place of a line.
       appBarTheme: AppBarTheme(
-        backgroundColor: surface,
+        backgroundColor: WidgetStateColor.resolveWith(
+          (states) => states.contains(WidgetState.scrolledUnder)
+              ? scheme.surfaceContainer
+              : surface,
+        ),
         surfaceTintColor: Colors.transparent,
         foregroundColor: scheme.onSurface,
         elevation: 0,
         scrolledUnderElevation: 0,
         toolbarHeight: 56,
-        shape: Border(bottom: outline),
-      ),
-      // The current destination is a rounded ink marker behind the icon: a
-      // state marker strong enough to meet 3:1 against the bar, not a tint.
-      navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: surface,
-        surfaceTintColor: Colors.transparent,
-        indicatorColor: scheme.primary,
-        indicatorShape: const RoundedRectangleBorder(
-          borderRadius: AppRadius.allSm,
-        ),
-        elevation: 0,
-        height: 68,
-        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-        iconTheme: WidgetStateProperty.resolveWith(
-          (states) => IconThemeData(
-            size: 24,
-            color: states.contains(WidgetState.selected)
-                ? scheme.onPrimary
-                : scheme.onSurfaceVariant,
-          ),
-        ),
-        labelTextStyle: WidgetStateProperty.resolveWith(
-          (states) => TextStyle(
-            fontSize: AppTextSize.small,
-            fontWeight: states.contains(WidgetState.selected)
-                ? FontWeight.w700
-                : FontWeight.w500,
-            color: states.contains(WidgetState.selected)
-                ? scheme.onSurface
-                : scheme.onSurfaceVariant,
-          ),
-        ),
-      ),
-      navigationRailTheme: NavigationRailThemeData(
-        backgroundColor: surface,
-        indicatorColor: scheme.primary,
-        indicatorShape: const RoundedRectangleBorder(
-          borderRadius: AppRadius.allSm,
-        ),
-        selectedIconTheme: IconThemeData(size: 24, color: scheme.onPrimary),
-        unselectedIconTheme: IconThemeData(
-          size: 24,
-          color: scheme.onSurfaceVariant,
-        ),
-        selectedLabelTextStyle: TextStyle(
-          fontFamily: AppFont.sans,
-          fontSize: AppTextSize.small,
-          fontWeight: FontWeight.w700,
-          color: scheme.onSurface,
-        ),
-        unselectedLabelTextStyle: TextStyle(
-          fontFamily: AppFont.sans,
-          fontSize: AppTextSize.small,
-          fontWeight: FontWeight.w500,
-          color: scheme.onSurfaceVariant,
-        ),
       ),
     );
   }

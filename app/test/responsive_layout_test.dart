@@ -21,6 +21,7 @@ import 'package:revoked_app/core/widgets/app_button.dart';
 import 'package:revoked_app/core/widgets/app_detail.dart';
 import 'package:revoked_app/features/settings/view/settings_pages.dart';
 import 'package:revoked_app/features/shell/view/account_menu.dart';
+import 'package:revoked_app/features/shell/view/shell_navigation.dart';
 import 'package:revoked_app/core/models/tool_client.dart';
 import 'package:revoked_app/core/design/spacing.dart';
 import 'package:revoked_app/core/widgets/tool_proposal_alert.dart';
@@ -203,14 +204,14 @@ void main() {
   });
 
   group('phone bottom bar', () {
-    NavigationBar bar(WidgetTester tester) =>
-        tester.widget<NavigationBar>(find.byType(NavigationBar));
+    ShellBottomBar bar(WidgetTester tester) =>
+        tester.widget<ShellBottomBar>(find.byType(ShellBottomBar));
 
     testWidgets('holds no more tabs than a small phone can label', (
       tester,
     ) async {
       await signedIn(tester, sizes['small phone']!);
-      expect(bar(tester).destinations.length, lessThanOrEqualTo(5));
+      expect(bar(tester).items.length, lessThanOrEqualTo(5));
     });
 
     testWidgets('reaches the rest through More, which then shows as current', (
@@ -230,7 +231,7 @@ void main() {
         router.routerDelegate.currentConfiguration.uri.path,
         AppRoutes.contacts,
       );
-      expect(bar(tester).selectedIndex, bar(tester).destinations.length - 1);
+      expect(bar(tester).selected, bar(tester).items.length - 1);
     });
 
     testWidgets('a deep link past the bar still has a current tab', (
@@ -239,7 +240,7 @@ void main() {
       final router = await signedIn(tester, sizes['phone']!);
       router.go(AppRoutes.attestations);
       await tester.pumpAndSettle();
-      expect(bar(tester).selectedIndex, bar(tester).destinations.length - 1);
+      expect(bar(tester).selected, bar(tester).items.length - 1);
     });
 
     testWidgets('a feature turned off takes its tab away; the rest close up', (
@@ -250,10 +251,7 @@ void main() {
         sizes['phone']!,
         features: ['requests', 'attestations', 'contacts'],
       );
-      final labels = [
-        for (final d in bar(tester).destinations)
-          (d as NavigationDestination).label,
-      ];
+      final labels = [for (final item in bar(tester).items) item.label];
       expect(labels, ['Vault', 'Requests', 'Attestations', 'Contacts', 'More']);
       // Settings still waits under More, however few tabs there are.
       await tester.tap(find.text('More'));

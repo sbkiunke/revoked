@@ -1,6 +1,6 @@
 # @kiunke.dev/revoked
 
-A TypeScript client for the [Revoked](https://github.com/argseby/revoked) API:
+A TypeScript client for the [Revoked](https://github.com/sbkiunke/revoked) API:
 shares, requests, vault records, identities, attestations, webhooks and
 connected tools. It runs on Node 20 or later, Deno, Bun, edge runtimes and
 browsers, and needs only `fetch` and WebCrypto. It has no runtime

@@ -8,54 +8,60 @@ import 'package:material_ui/material_ui.dart';
 /// state indicators). Change a value here and that test says whether it still
 /// passes.
 ///
-/// Black and white, like the logo: ink marks the main action, links, focus
-/// and the current destination. Red, amber and green stay reserved for
-/// status, so they are the only colour on a screen and always mean something.
+/// Warm greys, on the sand scale of Radix Colors: ink marks the main action,
+/// links, focus and the current destination. Red, amber and green stay
+/// reserved for status, so they are the only colour on a screen and always
+/// mean something.
+///
+/// Depth comes from fills, not lines: the navigation stands on the canvas,
+/// the page is a lighter panel on it, and cards are canvas-toned again.
 abstract final class AppPalette {
   // Light.
-  static const lightPaper = Color(0xFFFFFFFF);
+  static const lightCanvas = Color(0xFFF1F0EF);
+  static const lightPaper = Color(0xFFFDFDFC);
   static const lightWhite = Color(0xFFFFFFFF);
-  static const lightCard = Color(0xFFFAFAFA);
-  static const lightCardHigh = Color(0xFFF5F5F5);
-  static const lightCardHighest = Color(0xFFF2F2F2);
-  static const lightInk = Color(0xFF0A0A0A);
-  static const lightSecondaryText = Color(0xFF525252);
-  static const lightControlBorder = Color(0xFF858585);
-  static const lightDivider = Color(0xFFE5E5E5);
-  static const lightBrand = Color(0xFF0A0A0A);
-  static const lightBrandContainer = Color(0xFFF2F2F2);
-  static const lightOnBrandContainer = Color(0xFF0A0A0A);
-  static const lightSuccess = Color(0xFF1D6B4C);
-  static const lightSuccessContainer = Color(0xFFD7F0E3);
-  static const lightWarning = Color(0xFF7A5600);
-  static const lightWarningContainer = Color(0xFFFFEFC9);
-  static const lightDanger = Color(0xFFB42318);
-  static const lightDangerContainer = Color(0xFFFCE4E1);
-  static const lightDangerFill = Color(0xFFC62828);
+  static const lightCard = Color(0xFFF1F0EF);
+  static const lightCardHigh = Color(0xFFE9E8E6);
+  static const lightCardHighest = Color(0xFFE2E1DE);
+  static const lightInk = Color(0xFF21201C);
+  static const lightSecondaryText = Color(0xFF5C5B55);
+  static const lightControlBorder = Color(0xFF7C7B74);
+  static const lightDivider = Color(0xFFDAD9D6);
+  static const lightBrand = Color(0xFF21201C);
+  static const lightBrandContainer = Color(0xFFE9E8E6);
+  static const lightOnBrandContainer = Color(0xFF21201C);
+  static const lightSuccess = Color(0xFF1F5F2E);
+  static const lightSuccessContainer = Color(0xFFDCF2DD);
+  static const lightWarning = Color(0xFF6B4A00);
+  static const lightWarningContainer = Color(0xFFFFEE9C);
+  static const lightDanger = Color(0xFFA8280F);
+  static const lightDangerContainer = Color(0xFFFEEBE7);
+  static const lightDangerFill = Color(0xFFC4320F);
 
-  // Dark: a lifted charcoal rather than black, and off-white rather than
-  // white, so text doesn't glare and the card and divider steps stay visible.
-  static const darkPage = Color(0xFF171717);
-  static const darkSurface = Color(0xFF171717);
-  static const darkCard = Color(0xFF1F1F1F);
-  static const darkCardHigh = Color(0xFF262626);
-  static const darkCardHighest = Color(0xFF2A2A2A);
-  static const darkInk = Color(0xFFEDEDED);
-  static const darkOnInk = Color(0xFF171717);
-  static const darkSecondaryText = Color(0xFFADADAD);
-  static const darkControlBorder = Color(0xFF808080);
-  static const darkDivider = Color(0xFF333333);
-  static const darkBrand = Color(0xFFEDEDED);
-  static const darkOnBrand = Color(0xFF171717);
-  static const darkBrandContainer = Color(0xFF333333);
-  static const darkOnBrandContainer = Color(0xFFEDEDED);
-  static const darkSuccess = Color(0xFF8ED5B1);
-  static const darkSuccessContainer = Color(0xFF12352A);
-  static const darkWarning = Color(0xFFF2C24B);
-  static const darkWarningContainer = Color(0xFF3D2E05);
-  static const darkDanger = Color(0xFFFF6259);
-  static const darkDangerContainer = Color(0xFF3F1512);
-  static const darkDangerFill = Color(0xFFD32F2F);
+  // Dark: off-black rather than black, and off-white rather than white, so
+  // text doesn't glare. What lies higher is lighter: canvas, page, card.
+  static const darkCanvas = Color(0xFF111110);
+  static const darkPage = Color(0xFF191918);
+  static const darkSurface = Color(0xFF191918);
+  static const darkCard = Color(0xFF222221);
+  static const darkCardHigh = Color(0xFF2A2A28);
+  static const darkCardHighest = Color(0xFF31312E);
+  static const darkInk = Color(0xFFEEEEEC);
+  static const darkOnInk = Color(0xFF191918);
+  static const darkSecondaryText = Color(0xFFB5B3AD);
+  static const darkControlBorder = Color(0xFF85837B);
+  static const darkDivider = Color(0xFF3B3A37);
+  static const darkBrand = Color(0xFFEEEEEC);
+  static const darkOnBrand = Color(0xFF191918);
+  static const darkBrandContainer = Color(0xFF31312E);
+  static const darkOnBrandContainer = Color(0xFFEEEEEC);
+  static const darkSuccess = Color(0xFF8ED5A0);
+  static const darkSuccessContainer = Color(0xFF1B3A22);
+  static const darkWarning = Color(0xFFF5D565);
+  static const darkWarningContainer = Color(0xFF3A2D00);
+  static const darkDanger = Color(0xFFFF977D);
+  static const darkDangerContainer = Color(0xFF4A1A10);
+  static const darkDangerFill = Color(0xFFC4320F);
 
   /// White on either theme's [dangerFill].
   static const onDangerFill = Color(0xFFFFFFFF);
@@ -68,6 +74,26 @@ abstract final class AppPalette {
 /// for one background and goes illegible on the other.
 extension AppColorRoles on ColorScheme {
   bool get _light => brightness == Brightness.light;
+
+  /// What the page panel and the navigation stand on.
+  Color get canvas => _light ? AppPalette.lightCanvas : AppPalette.darkCanvas;
+
+  /// The marked row of the sidebar: the page's own tone, lifted off the
+  /// canvas, so the place and its page read as one surface.
+  Color get canvasMarked =>
+      _light ? AppPalette.lightPaper : AppPalette.darkCardHigh;
+
+  /// The card a record's value lies on: ink on light, like a bank card on a
+  /// table, and only a step above the page on dark, where a pale card this
+  /// large would glare.
+  Color get valueCard =>
+      _light ? AppPalette.lightInk : AppPalette.darkCardHighest;
+
+  /// Text and icons on [valueCard].
+  Color get onValueCard => _light ? AppPalette.lightPaper : AppPalette.darkInk;
+
+  /// Secondary text on [valueCard].
+  Color get onValueCardMuted => AppPalette.darkSecondaryText;
 
   /// Good — an active link, a completed request, a verified sender. A status
   /// list reads as a traffic light: green active, amber paused, red danger.

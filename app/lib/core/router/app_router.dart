@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobx/mobx.dart';
 
@@ -13,6 +13,7 @@ import 'package:revoked_app/core/router/held_link_keys.dart';
 import 'package:revoked_app/core/router/resume_location.dart';
 import 'package:revoked_app/core/utils/deep_links.dart';
 import 'package:revoked_app/core/stores.dart';
+import 'package:revoked_app/core/widgets/app_entrance.dart';
 import 'package:revoked_app/core/widgets/feature_notice.dart';
 import 'package:revoked_app/features/notifications/view/notifications_page.dart';
 import 'package:revoked_app/features/auth/store/auth_store.dart';
@@ -238,6 +239,22 @@ class AppRouter {
         key: ValueKey((state.pageKey, state.uri, state.extra)),
         child: child,
       );
+
+  /// A place in the navigation, or a page that stands beside its list.
+  /// Nothing moves between two of them; the new one only comes up softly.
+  static Page<void> _placePage(String place, Widget child) => NoTransitionPage(
+    child: AppEntrance(key: ValueKey(place), child: child),
+  );
+
+  /// A page opened from a list, above it: it slides on a phone, with the
+  /// phone's own way back, and fades elsewhere. Its own ground keeps the
+  /// list from showing through on the way.
+  static Page<void> _subPage(Widget child) => MaterialPage(
+    child: Builder(
+      builder: (context) =>
+          Material(color: Theme.of(context).colorScheme.surface, child: child),
+    ),
+  );
 
   static GoRouter create(AuthStore authStore) {
     return GoRouter(
@@ -535,7 +552,7 @@ class AppRouter {
             GoRoute(
               path: AppRoutes.overview,
               pageBuilder: (context, state) =>
-                  const NoTransitionPage(child: OverviewScreen()),
+                  _placePage(AppRoutes.overview, const OverviewScreen()),
             ),
             GoRoute(
               path: AppRoutes.vault,
@@ -543,8 +560,9 @@ class AppRouter {
                 final editShareId = state.uri.queryParameters['editShareId'];
                 final shareFilterId =
                     state.uri.queryParameters['shareFilterId'];
-                return NoTransitionPage(
-                  child: VaultScreen(
+                return _placePage(
+                  AppRoutes.vault,
+                  VaultScreen(
                     editingShareId: editShareId,
                     shareFilterId: shareFilterId,
                   ),
@@ -553,13 +571,12 @@ class AppRouter {
               routes: [
                 GoRoute(
                   path: 'tour',
-                  pageBuilder: (context, state) =>
-                      const NoTransitionPage(child: TourScreen()),
+                  pageBuilder: (context, state) => _subPage(const TourScreen()),
                 ),
                 GoRoute(
                   path: 'templates',
-                  pageBuilder: (context, state) => const NoTransitionPage(
-                    child: SettingsPageScreen(
+                  pageBuilder: (context, state) => _subPage(
+                    const SettingsPageScreen(
                       key: ValueKey(SettingsPage.templates),
                       page: SettingsPage.templates,
                     ),
@@ -567,8 +584,8 @@ class AppRouter {
                 ),
                 GoRoute(
                   path: 'records/:id',
-                  pageBuilder: (context, state) => NoTransitionPage(
-                    child: RecordDetailScreen(
+                  pageBuilder: (context, state) => _subPage(
+                    RecordDetailScreen(
                       key: ValueKey(state.pathParameters['id']),
                       recordId: state.pathParameters['id']!,
                     ),
@@ -582,8 +599,9 @@ class AppRouter {
             // Material page, whose transition lets the previous place (the
             // vault) show through while the links fade in.
             ShellRoute(
-              pageBuilder: (context, state, child) => NoTransitionPage(
-                child: SharedSplit(
+              pageBuilder: (context, state, child) => _placePage(
+                AppRoutes.shared,
+                SharedSplit(
                   selectedId: state.pathParameters['id'],
                   recipient: state.uri.queryParameters['recipient'],
                   initialTab: state.uri.queryParameters['tab'] == 'received'
@@ -600,8 +618,9 @@ class AppRouter {
                 ),
                 GoRoute(
                   path: '${AppRoutes.shared}/:id',
-                  pageBuilder: (context, state) => NoTransitionPage(
-                    child: ShareDetailScreen(
+                  pageBuilder: (context, state) => _placePage(
+                    state.uri.path,
+                    ShareDetailScreen(
                       key: ValueKey(state.pathParameters['id']),
                       shareId: state.pathParameters['id']!,
                     ),
@@ -613,8 +632,9 @@ class AppRouter {
             // /requests/:id, so the detail page is not built beneath them.
             GoRoute(
               path: '${AppRoutes.requests}/:id/data',
-              pageBuilder: (context, state) => NoTransitionPage(
-                child: DataScreen(
+              pageBuilder: (context, state) => _placePage(
+                state.uri.path,
+                DataScreen(
                   key: ValueKey(state.pathParameters['id']),
                   requestId: state.pathParameters['id'],
                 ),
@@ -622,8 +642,9 @@ class AppRouter {
             ),
             GoRoute(
               path: '${AppRoutes.requests}/:id/sheet',
-              pageBuilder: (context, state) => NoTransitionPage(
-                child: RequestSheetScreen(
+              pageBuilder: (context, state) => _placePage(
+                state.uri.path,
+                RequestSheetScreen(
                   key: ValueKey(state.pathParameters['id']),
                   requestId: state.pathParameters['id']!,
                 ),
@@ -636,8 +657,9 @@ class AppRouter {
                 final proposal = query['propose'] == '1'
                     ? RequestProposal.fromQuery(query)
                     : null;
-                return NoTransitionPage(
-                  child: InboxScreen(
+                return _placePage(
+                  AppRoutes.requests,
+                  InboxScreen(
                     // A proposal is taken up when the screen starts, so one
                     // that arrives while this tab is open needs a new screen.
                     key: proposal == null ? null : ValueKey(state.uri),
@@ -649,8 +671,8 @@ class AppRouter {
               routes: [
                 GoRoute(
                   path: ':id',
-                  pageBuilder: (context, state) => NoTransitionPage(
-                    child: RequestDetailScreen(
+                  pageBuilder: (context, state) => _subPage(
+                    RequestDetailScreen(
                       key: ValueKey(state.pathParameters['id']),
                       requestId: state.pathParameters['id']!,
                     ),
@@ -661,17 +683,17 @@ class AppRouter {
             GoRoute(
               path: AppRoutes.contacts,
               pageBuilder: (context, state) =>
-                  const NoTransitionPage(child: ContactsScreen()),
+                  _placePage(AppRoutes.contacts, const ContactsScreen()),
             ),
             GoRoute(
               path: AppRoutes.worksWith,
               pageBuilder: (context, state) =>
-                  const NoTransitionPage(child: WorksWithScreen()),
+                  _placePage(AppRoutes.worksWith, const WorksWithScreen()),
               routes: [
                 GoRoute(
                   path: ':slug',
-                  pageBuilder: (context, state) => NoTransitionPage(
-                    child: WorksWithServicePage(
+                  pageBuilder: (context, state) => _subPage(
+                    WorksWithServicePage(
                       key: ValueKey(state.pathParameters['slug']),
                       slug: state.pathParameters['slug']!,
                     ),
@@ -689,8 +711,9 @@ class AppRouter {
                 final ask = check == null
                     ? AttestationAsk.fromQuery(query)
                     : null;
-                return NoTransitionPage(
-                  child: AttestationsScreen(
+                return _placePage(
+                  AppRoutes.attestations,
+                  AttestationsScreen(
                     // An ask is taken up when the screen starts, so one that
                     // arrives while this tab is open needs a new screen.
                     key: ask == null && check == null
@@ -709,18 +732,20 @@ class AppRouter {
             ),
             GoRoute(
               path: AppRoutes.notifications,
-              pageBuilder: (context, state) =>
-                  const NoTransitionPage(child: NotificationsPage()),
+              pageBuilder: (context, state) => _placePage(
+                AppRoutes.notifications,
+                const NotificationsPage(),
+              ),
             ),
             GoRoute(
               path: AppRoutes.settings,
               pageBuilder: (context, state) =>
-                  const NoTransitionPage(child: SettingsScreen()),
+                  _placePage(AppRoutes.settings, const SettingsScreen()),
               routes: [
                 GoRoute(
                   path: 'connected-tools/:id',
-                  pageBuilder: (context, state) => NoTransitionPage(
-                    child: ConnectedToolPage(
+                  pageBuilder: (context, state) => _subPage(
+                    ConnectedToolPage(
                       key: ValueKey(state.pathParameters['id']),
                       connectionId: state.pathParameters['id']!,
                     ),
@@ -728,8 +753,8 @@ class AppRouter {
                 ),
                 GoRoute(
                   path: 'webhooks/:id',
-                  pageBuilder: (context, state) => NoTransitionPage(
-                    child: WebhookEndpointPage(
+                  pageBuilder: (context, state) => _subPage(
+                    WebhookEndpointPage(
                       key: ValueKey(state.pathParameters['id']),
                       endpointId: state.pathParameters['id']!,
                     ),
@@ -737,8 +762,8 @@ class AppRouter {
                 ),
                 GoRoute(
                   path: 'signed-in/:id',
-                  pageBuilder: (context, state) => NoTransitionPage(
-                    child: SignInServicePage(
+                  pageBuilder: (context, state) => _subPage(
+                    SignInServicePage(
                       key: ValueKey(state.pathParameters['id']),
                       serviceId: state.pathParameters['id']!,
                     ),
@@ -763,11 +788,8 @@ class AppRouter {
                     final page = SettingsPage.fromSlug(
                       state.pathParameters['page'],
                     )!;
-                    return NoTransitionPage(
-                      child: SettingsPageScreen(
-                        key: ValueKey(page),
-                        page: page,
-                      ),
+                    return _subPage(
+                      SettingsPageScreen(key: ValueKey(page), page: page),
                     );
                   },
                 ),

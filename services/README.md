@@ -56,7 +56,7 @@ source: https://github.com/example/sdk
 license: MIT                        # AGPL-3.0, Apache-2.0, BSD-3-Clause, GPL-3.0, MIT or MPL-2.0
 does: [share]                       # optional: share, collect, prove, sign_in, connect
 maintainers: [github-account]
-built_by_revoked: false             # only for sources under github.com/argseby/
+built_by_revoked: false             # only for sources under github.com/sbkiunke/
 reviewed: 2026-11-15
 ```
 

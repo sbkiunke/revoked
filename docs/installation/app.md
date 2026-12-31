@@ -1,6 +1,6 @@
 # Install the app
 
-Download the app from the [latest release](https://github.com/argseby/revoked/releases/latest).
+Download the app from the [latest release](https://github.com/sbkiunke/revoked/releases/latest).
 Every release has native builds for **Linux**, **Windows** and **Android**,
 built by CI from the tagged commit.
 Settings shows **App update available** when a newer release exists.

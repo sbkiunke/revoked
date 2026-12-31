@@ -342,6 +342,10 @@ void main() {
     tester,
   ) async {
     final router = await signedIn(tester);
+    // Opened first: the page loads the services as it comes in, and would
+    // replace the one put there for this test.
+    router.go(AppRoutes.signInServiceFor('s9'));
+    await tester.pumpAndSettle();
     runInAction(
       () => Stores.signIns.services
         ..clear()
@@ -357,7 +361,6 @@ void main() {
           }),
         ),
     );
-    router.go(AppRoutes.signInServiceFor('s9'));
     await tester.pump();
 
     expect(find.text('Your name'), findsOneWidget);

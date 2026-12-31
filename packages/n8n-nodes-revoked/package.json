@@ -4,15 +4,15 @@
   "description": "n8n nodes for Revoked: shares, requests and vault records, and a trigger on webhook events.",
   "license": "MPL-2.0",
   "author": {
-    "name": "argseby",
-    "url": "https://github.com/argseby"
+    "name": "sbkiunke",
+    "url": "https://github.com/sbkiunke"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/argseby/revoked.git",
+    "url": "git+https://github.com/sbkiunke/revoked.git",
     "directory": "packages/n8n-nodes-revoked"
   },
-  "homepage": "https://github.com/argseby/revoked/tree/main/packages/n8n-nodes-revoked",
+  "homepage": "https://github.com/sbkiunke/revoked/tree/main/packages/n8n-nodes-revoked",
   "keywords": [
     "n8n-community-node-package",
     "revoked",

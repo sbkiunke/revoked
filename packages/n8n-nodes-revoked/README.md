@@ -1,6 +1,6 @@
 # @kiunke.dev/n8n-nodes-revoked
 
-[n8n](https://n8n.io) nodes for [Revoked](https://github.com/argseby/revoked):
+[n8n](https://n8n.io) nodes for [Revoked](https://github.com/sbkiunke/revoked):
 shares, requests, vault records, templates, contacts, attestations and
 webhooks, and a trigger on webhook events. Built on
 [`@kiunke.dev/revoked`](../revoked-js).

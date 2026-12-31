@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 
+import 'package:revoked_app/core/design/motion.dart';
 import 'package:revoked_app/core/design/spacing.dart';
 import 'package:revoked_app/core/design/radius.dart';
 import 'package:revoked_app/core/design/text_styles.dart';
@@ -145,7 +146,10 @@ class _AppTabsState extends State<AppTabs> {
                                           selected: i == k,
                                           stackedIcon: stackedIcon,
                                           compact: compact,
-                                          onTap: () => _selected.value = k,
+                                          onTap: () {
+                                            AppHaptics.select();
+                                            _selected.value = k;
+                                          },
                                         ),
                                       ),
                                     ],
@@ -226,7 +230,8 @@ class _ContextCard extends StatelessWidget {
     final shape = RoundedRectangleBorder(
       borderRadius: AppRadius.allLg,
       side: BorderSide(
-        color: selected ? scheme.primary : scheme.outlineVariant,
+        color: selected ? scheme.primary : Colors.transparent,
+        width: 1.5,
       ),
     );
     final icon = Icon(
@@ -239,7 +244,8 @@ class _ContextCard extends StatelessWidget {
       selected: selected,
       button: true,
       child: Material(
-        color: selected ? scheme.secondaryContainer : scheme.surface,
+        color: scheme.surfaceContainer,
+        animationDuration: AppMotion.of(context, AppMotion.quick),
         shape: shape,
         clipBehavior: Clip.antiAlias,
         child: InkWell(

@@ -8,16 +8,16 @@ import 'package:flutter/widgets.dart';
 /// 8 px radius; larger surfaces use the sidebar panel’s 14 px radius.
 abstract final class AppRadius {
   /// Tight rounding for chips and inline labels that sit inside text.
-  static const double xs = 4;
+  static const double xs = 6;
 
   /// Inputs, small controls, table cells.
-  static const double sm = 6;
+  static const double sm = 10;
 
   /// The default: cards, alerts, dialogs, menus, toasts, buttons and tags.
-  static const double md = 8;
+  static const double md = 14;
 
   /// Large surfaces — sheets, hero containers.
-  static const double lg = 14;
+  static const double lg = 22;
 
   /// Fully rounded ends. Avatars, progress tracks, round affordances.
   static const double pill = 999;
@@ -30,5 +30,10 @@ abstract final class AppRadius {
   static const BorderRadius allSm = BorderRadius.all(Radius.circular(sm));
   static const BorderRadius allMd = BorderRadius.all(Radius.circular(md));
   static const BorderRadius allLg = BorderRadius.all(Radius.circular(lg));
+
+  /// The page panel beside the sidebar or the rail.
+  static const double panel = 28;
+
+  static const BorderRadius allPanel = BorderRadius.all(Radius.circular(panel));
   static const BorderRadius allPill = BorderRadius.all(Radius.circular(pill));
 }

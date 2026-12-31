@@ -10,9 +10,9 @@ description:
   de: Dokumente und Angaben in einem Paket, mit einem eigenen Link für jeden Empfänger. Ein geänderter Eintrag ändert sich hinter jedem Link, und ein Empfänger oder das ganze Paket kann widerrufen werden.
 operator:
   name: Revoked
-  security: https://github.com/argseby/revoked/security
+  security: https://github.com/sbkiunke/revoked/security
 privacy_policy: https://revoked.link/privacy
-source: https://github.com/argseby/packet
+source: https://github.com/sbkiunke/packet
 self_hostable: true
 languages: [en]
 pricing: free
@@ -42,6 +42,6 @@ permissions:
 stores:
   en: Nothing. Packet has no server of its own; its connection stays in the browser tab.
   de: Nichts. Packet hat keinen eigenen Server; seine Verbindung bleibt im Browser-Tab.
-maintainers: [argseby]
+maintainers: [sbkiunke]
 built_by_revoked: true
 reviewed: 2026-11-15

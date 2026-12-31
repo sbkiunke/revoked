@@ -86,6 +86,12 @@ Future<T?> _bottomSheet<T>(
       side: BorderSide(color: scheme.outlineVariant),
     ),
     constraints: const BoxConstraints(maxWidth: 640),
+    sheetAnimationStyle: AnimationStyle(
+      duration: AppMotion.of(context, AppMotion.slide),
+      reverseDuration: AppMotion.of(context),
+      curve: AppMotion.curve,
+      reverseCurve: AppMotion.exitCurve,
+    ),
     builder: (ctx) {
       final media = MediaQuery.of(ctx);
       // Keyboard on top of the gesture-nav inset: without the second term
@@ -129,23 +135,33 @@ Future<T?> _sidePanel<T>(
     barrierDismissible: dismissible,
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     barrierColor: scheme.scrim.withValues(alpha: 0.2),
-    transitionDuration: AppMotion.of(context),
-    transitionBuilder: (ctx, animation, _, child) => FadeTransition(
-      opacity: CurvedAnimation(parent: animation, curve: AppMotion.curve),
-      child: child,
-    ),
+    transitionDuration: AppMotion.of(context, AppMotion.slide),
+    transitionBuilder: (ctx, animation, _, child) {
+      final at = CurvedAnimation(
+        parent: animation,
+        curve: AppMotion.curve,
+        reverseCurve: AppMotion.exitCurve,
+      );
+      final fromEnd = Directionality.of(ctx) == TextDirection.ltr ? 1.0 : -1.0;
+      return SlideTransition(
+        position: Tween(
+          begin: Offset(fromEnd * 0.12, 0),
+          end: Offset.zero,
+        ).animate(at),
+        child: FadeTransition(opacity: at, child: child),
+      );
+    },
     pageBuilder: (ctx, _, _) => Align(
       alignment: AlignmentDirectional.centerEnd,
-      child: SizedBox(
+      // Clear of the window's edge, like the page panel it lies over.
+      child: Container(
         width: min(panelWidth, MediaQuery.sizeOf(ctx).width),
         height: double.infinity,
+        padding: const EdgeInsets.all(AppSpacing.sm),
         child: Material(
           color: scheme.surface,
           shape: RoundedRectangleBorder(
-            borderRadius: const BorderRadiusDirectional.only(
-              topStart: Radius.circular(AppRadius.lg),
-              bottomStart: Radius.circular(AppRadius.lg),
-            ),
+            borderRadius: AppRadius.allPanel,
             side: BorderSide(color: scheme.outlineVariant),
           ),
           clipBehavior: Clip.antiAlias,

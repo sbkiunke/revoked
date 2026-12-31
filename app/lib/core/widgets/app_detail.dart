@@ -78,7 +78,7 @@ class AppDetailHeader extends StatelessWidget {
             ),
             AppSpacing.gapSm,
           ],
-          AppText(title).header,
+          AppText(title).title,
           if (hasSubtitle) ...[const SizedBox(height: AppSpacing.xxs), sub],
           if (summary case final summary?) ...[AppSpacing.gapMd, summary],
           if (hasActions) ...[

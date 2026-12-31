@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:revoked_app/core/design/app_icons.dart';
-import 'package:revoked_app/core/design/radius.dart';
+import 'package:revoked_app/core/design/motion.dart';
 import 'package:revoked_app/core/design/spacing.dart';
 import 'package:revoked_app/core/design/text_styles.dart';
 import 'package:revoked_app/core/widgets/app_button.dart';
@@ -32,53 +32,75 @@ Future<bool> showAppDialog({
     // Same reason as the sheet: the dialog carries the page's own color, so
     // the scrim is the only thing that would make the page look grey.
     barrierColor: Theme.of(context).colorScheme.scrim.withValues(alpha: 0.2),
-    builder: (ctx) => AlertDialog(
-      // A long address or a short window must not push the buttons off screen.
-      scrollable: true,
-      shape: const RoundedRectangleBorder(borderRadius: AppRadius.allLg),
-      title: icon == null
-          ? Text(title).header
-          : Row(
-              children: [
-                Icon(icon, size: 18, color: iconColor),
-                AppSpacing.gapSm,
-                Expanded(child: Text(title).header),
-              ],
-            ),
-      content: (message == null && content == null)
-          ? null
-          : Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (message != null) Text(message),
-                if (message != null && content != null) AppSpacing.gapMd,
-                ?content,
-              ],
-            ),
-      actionsPadding: const EdgeInsets.fromLTRB(
-        AppSpacing.xl,
-        0,
-        AppSpacing.xl,
-        AppSpacing.lg,
-      ),
-      actions: [
-        if (cancelLabel != null)
-          AppButton(
-            label: cancelLabel,
-            style: AppButtonStyle.accent,
-            onTap: () => Navigator.of(ctx).pop(false),
-          ),
-        AppButton(
-          icon: confirmIcon ?? (destructive ? AppIcons.trash : AppIcons.check),
-          label: confirmLabel,
-          style: destructive
-              ? AppButtonStyle.destructive
-              : AppButtonStyle.primary,
-          onTap: () => Navigator.of(ctx).pop(true),
+    animationStyle: AnimationStyle(
+      duration: AppMotion.of(context, AppMotion.quick),
+      reverseDuration: AppMotion.of(context, AppMotion.quick),
+    ),
+    builder: (ctx) => _Approach(
+      child: AlertDialog(
+        // A long address or a short window must not push the buttons off screen.
+        scrollable: true,
+        title: icon == null
+            ? Text(title).header
+            : Row(
+                children: [
+                  Icon(icon, size: 18, color: iconColor),
+                  AppSpacing.gapSm,
+                  Expanded(child: Text(title).header),
+                ],
+              ),
+        content: (message == null && content == null)
+            ? null
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (message != null) Text(message),
+                  if (message != null && content != null) AppSpacing.gapMd,
+                  ?content,
+                ],
+              ),
+        actionsPadding: const EdgeInsets.fromLTRB(
+          AppSpacing.xl,
+          0,
+          AppSpacing.xl,
+          AppSpacing.lg,
         ),
-      ],
+        actions: [
+          if (cancelLabel != null)
+            AppButton(
+              label: cancelLabel,
+              style: AppButtonStyle.accent,
+              onTap: () => Navigator.of(ctx).pop(false),
+            ),
+          AppButton(
+            icon:
+                confirmIcon ?? (destructive ? AppIcons.trash : AppIcons.check),
+            label: confirmLabel,
+            style: destructive
+                ? AppButtonStyle.destructive
+                : AppButtonStyle.primary,
+            onTap: () => Navigator.of(ctx).pop(true),
+          ),
+        ],
+      ),
     ),
   );
   return result ?? false;
+}
+
+/// Brings a dialog a little closer as it appears.
+class _Approach extends StatelessWidget {
+  final Widget child;
+
+  const _Approach({required this.child});
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: 0.96, end: 1),
+    duration: AppMotion.of(context),
+    curve: AppMotion.curve,
+    builder: (_, scale, child) => Transform.scale(scale: scale, child: child),
+    child: child,
+  );
 }

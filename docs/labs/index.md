@@ -24,7 +24,7 @@ New here? [Try it in 5 minutes](../try/index.md) first.
 Three labs use small files from the repository:
 
 ```bash
-git clone https://github.com/argseby/revoked && cd revoked
+git clone https://github.com/sbkiunke/revoked && cd revoked
 ```
 
 | File | What it does |

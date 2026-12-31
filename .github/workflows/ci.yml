@@ -1,13 +1,10 @@
 name: CI
 
-# Runs on every PR and on pushes to main after merging. The release
-# workflow only tags and generates a changelog — nothing verified that the code
-# built or that the tests passed before this existed.
+# Runs on every PR. On main the release workflow calls it and releases only
+# once everything here has passed, so a push there is one run.
 on:
   pull_request:
-  push:
-    branches:
-      - main
+  workflow_call:
 
 # A newer push to the same branch makes an in-flight run obsolete.
 concurrency:

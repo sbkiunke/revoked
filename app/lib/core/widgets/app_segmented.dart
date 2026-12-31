@@ -54,7 +54,7 @@ class AppSegmented<T> extends StatelessWidget {
         selectedBackgroundColor: Theme.of(context).colorScheme.primary,
         selectedForegroundColor: Theme.of(context).colorScheme.onPrimary,
         visualDensity: VisualDensity.compact,
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.allMd),
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.allPill),
       ),
     );
   }

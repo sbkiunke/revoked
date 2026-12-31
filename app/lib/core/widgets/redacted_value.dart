@@ -82,7 +82,15 @@ class RedactionBar extends StatelessWidget {
   /// Sized to the line it stands in for: body or small text.
   final bool small;
 
-  const RedactionBar({super.key, this.width = 96, this.small = false});
+  /// Drawn in this instead of ink, on a card that is ink itself.
+  final Color? color;
+
+  const RedactionBar({
+    super.key,
+    this.width = 96,
+    this.small = false,
+    this.color,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -95,7 +103,7 @@ class RedactionBar extends StatelessWidget {
         height: size * 0.8,
         margin: EdgeInsets.symmetric(vertical: size * 0.25),
         decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.onSurface,
+          color: color ?? Theme.of(context).colorScheme.onSurface,
           borderRadius: AppRadius.allXs,
         ),
       ),

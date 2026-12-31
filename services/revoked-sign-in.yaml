@@ -12,9 +12,9 @@ description:
 install: flutter pub add revoked_sign_in
 registry: https://pub.dev/packages/revoked_sign_in
 docs: https://docs.revoked.link/api/sign-in/
-source: https://github.com/argseby/revoked/tree/main/packages/revoked_sign_in
+source: https://github.com/sbkiunke/revoked/tree/main/packages/revoked_sign_in
 license: MPL-2.0
 does: [sign_in]
-maintainers: [argseby]
+maintainers: [sbkiunke]
 built_by_revoked: true
 reviewed: 2026-11-15

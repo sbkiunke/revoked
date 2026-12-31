@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:revoked_app/core/utils/dates.dart';
 import 'package:revoked_app/core/crypto/sealed_formats.dart';
 import 'package:revoked_app/core/design/app_icons.dart';
+import 'package:revoked_app/core/design/motion.dart';
 import 'package:revoked_app/core/design/spacing.dart';
 import 'package:revoked_app/core/design/text_styles.dart';
 import 'package:revoked_app/core/files/file_saver.dart';
@@ -19,6 +20,7 @@ import 'package:revoked_app/core/widgets/access_sheet.dart';
 import 'package:revoked_app/core/widgets/tool_tag.dart';
 import 'package:revoked_app/core/utils/people.dart';
 import 'package:revoked_app/core/widgets/app_alert.dart';
+import 'package:revoked_app/core/widgets/app_animated_size.dart';
 import 'package:revoked_app/core/widgets/app_badge.dart';
 import 'package:revoked_app/core/widgets/audience_tag.dart';
 import 'package:revoked_app/core/widgets/app_bar_title.dart';
@@ -29,7 +31,6 @@ import 'package:revoked_app/core/widgets/app_empty_state.dart';
 import 'package:revoked_app/core/widgets/app_list_group.dart';
 import 'package:revoked_app/core/widgets/app_list_row.dart';
 import 'package:revoked_app/core/widgets/app_skeleton.dart';
-import 'package:revoked_app/core/widgets/app_status_badge.dart';
 import 'package:revoked_app/core/widgets/app_toast.dart';
 import 'package:revoked_app/core/widgets/file_view_sheet.dart';
 import 'package:revoked_app/features/reminders/view/reminder_sheet.dart';
@@ -39,8 +40,8 @@ import 'package:revoked_app/features/vault/utils/record_type_utils.dart';
 import 'package:revoked_app/features/settings/view/settings_pages.dart';
 import 'package:revoked_app/features/vault/view/record_create_sheet.dart';
 import 'package:revoked_app/features/vault/view/record_edit_sheet.dart';
-import 'package:revoked_app/core/widgets/redacted_value.dart';
-import 'package:revoked_app/core/widgets/app_focus_ring.dart';
+import 'package:revoked_app/features/vault/view/record_access_tile.dart';
+import 'package:revoked_app/features/vault/view/record_value_card.dart';
 
 /// One vault record, opened from the Vault list: its value, which links hand
 /// it out, where it is filed, and the actions on it.
@@ -56,6 +57,13 @@ class RecordDetailScreen extends StatefulWidget {
 class _RecordDetailScreenState extends State<RecordDetailScreen> {
   /// Set while the record is being deleted, so the button spins.
   final Local<bool> _deleting = Local(false);
+
+  /// The link being paused or taken up again.
+  final Local<String?> _changing = Local(null);
+
+  /// Links in view before the rest is asked for.
+  static const int _accessPreview = 6;
+  final Local<bool> _allAccess = Local(false);
 
   @override
   void initState() {
@@ -137,16 +145,18 @@ class _RecordDetailScreenState extends State<RecordDetailScreen> {
           records: Stores.vault.records,
         ).where((a) => a.isOpen).length;
         return AppDetailPage(
-          header: _header(context, record),
+          header: _BesideHeader(
+            card: _valueCard(record),
+            header: _header(context, record),
+          ),
           sections: [
             if (record.unsealedElsewhere) _unsealedElsewhereAlert(record),
-            _valueSection(record),
-            if (record.sealed) _readableBy(record),
             _sharedIn(context, record),
-            _reminders(context, record),
-          ],
-          aside: [
-            _details(record),
+            if (record.sealed) _readableBy(record),
+            _Halves(
+              start: [_sections(record), _reminders(context, record)],
+              end: _details(record),
+            ),
             AppDetailManage(
               note: openAccess == 0
                   ? null
@@ -190,8 +200,6 @@ class _RecordDetailScreenState extends State<RecordDetailScreen> {
                 Audience(s.audienceKind, s.audienceGroups),
           ]),
         ),
-        if (r.isHidden)
-          const AppBadge(icon: AppIcons.eyeSlash, label: 'Hidden'),
         if (r.sealed)
           const AppBadge(icon: AppIcons.lock, label: 'End-to-end encrypted'),
         if (r.isAlias) const AppBadge(icon: AppIcons.link, label: 'Alias'),
@@ -325,61 +333,23 @@ class _RecordDetailScreenState extends State<RecordDetailScreen> {
     ),
   );
 
-  Widget _valueSection(models.Record r) {
-    final hidden = r.isHidden && !Stores.vault.isRevealed(r.id);
-    final VoidCallback? toggle = r.isHidden
-        ? () => Stores.vault.toggleRevealed(r.id)
-        : null;
-
-    final List<Widget> rows;
-    if (r.isFile && r.isLocked) {
-      // What the row holds describes only the encrypted blob.
-      rows = [
-        _ValueRow(
-          icon: AppIcons.fileEarmark,
-          text: 'Not readable on this device',
-        ),
-      ];
-    } else if (r.isFile) {
-      final mime = (r.mime ?? '').split(';').first;
-      rows = [
-        _ValueRow(
-          icon: AppIcons.fileEarmark,
-          text: r.displayName,
-          masked: r.isHidden ? hidden : null,
-          onToggle: toggle,
-        ),
-        AppDetailRow(label: 'Size', value: formatBytes(r.size)),
-        if (mime.isNotEmpty) AppDetailRow(label: 'Type', value: mime),
-      ];
-    } else {
-      final value = _value(r);
-      final parent = _find(r.aliasOf);
-      rows = [
-        _ValueRow(
-          icon: RecordTypeUtils.icon(r.type),
-          text: r.isLocked
-              ? 'Not readable on this device'
-              : (value.isEmpty ? '—' : value),
-          masked: r.isHidden && !r.isLocked ? hidden : null,
-          onToggle: r.isLocked ? null : toggle,
-        ),
-        if (r.isAlias)
-          AppDetailRow(
-            icon: AppIcons.link,
-            label: 'Alias of',
-            value: parent == null ? r.aliasOf ?? '' : _name(parent),
-            onTap: parent == null
-                ? null
-                : () => context.go(AppRoutes.recordDetailFor(parent.id)),
-          ),
-      ];
-    }
-
-    return AppListGroup(
-      title: r.isFile ? 'File' : 'Value',
-      trailing: const SizedBox.shrink(),
-      children: rows,
+  Widget _valueCard(models.Record r) {
+    final value = r.isFile ? r.displayName : _value(r);
+    final sections = [
+      for (final s in Stores.vault.sections)
+        if (s.records.contains(r.id)) s.name.isEmpty ? s.key : s.name,
+    ];
+    return RecordValueCard(
+      place: sections.isEmpty ? 'Vault' : sections.join(', '),
+      type: r.isFile ? 'File' : RecordTypeUtils.label(r.type),
+      icon: r.isFile ? AppIcons.fileEarmark : RecordTypeUtils.icon(r.type),
+      value: r.isLocked
+          ? 'Not readable on this device'
+          : value.isEmpty
+          ? '—'
+          : value,
+      hidden: r.isHidden && !r.isLocked ? !Stores.vault.isRevealed(r.id) : null,
+      onToggle: () => Stores.vault.toggleRevealed(r.id),
     );
   }
 
@@ -425,12 +395,9 @@ class _RecordDetailScreenState extends State<RecordDetailScreen> {
     );
   }
 
-  /// Every active link that hands this record out — directly, or because it
-  /// shares a section the record is filed in.
+  /// Every link that hands this record out — directly, or because it shares
+  /// a section the record is filed in.
   Widget _sharedIn(BuildContext context, models.Record r) {
-    final sections = Stores.vault.sections
-        .where((s) => s.records.contains(r.id))
-        .toList();
     final access = accessForRecord(
       r.id,
       links: Stores.shares.shares,
@@ -438,107 +405,150 @@ class _RecordDetailScreenState extends State<RecordDetailScreen> {
       records: Stores.vault.records,
     );
     final open = access.where((a) => a.isOpen).toList();
-    final closed = access.length - open.length;
-    final rowActions = !AppSpacing.isNarrow(context);
+    // Active and paused together, newest first: a tile stays where it is
+    // when its switch is used.
+    final live = [
+      for (final a in access)
+        if (a.isOpen || a.link.status == 'paused') a,
+    ]..sort((a, b) => (b.link.created ?? '').compareTo(a.link.created ?? ''));
+    final closed = [
+      for (final a in access)
+        if (!a.isOpen && a.link.status != 'paused') a,
+    ];
+    final all = [...live, ...closed];
+    final shown = _allAccess.value ? all : all.take(_accessPreview).toList();
+    final rest = all.length - _accessPreview;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        AppListGroup(
-          title: 'Who can see this',
-          noun: 'links',
-          previewCount: 5,
-          // Wide, each row has its own button, so the header only offers to
-          // revoke several at once. On a phone the rows have no room for one.
-          trailing: open.isEmpty || (rowActions && open.length == 1)
-              ? const SizedBox.shrink()
-              : AppButton(
-                  icon: AppIcons.xCircle,
-                  label: open.length == 1 ? 'Revoke' : 'Revoke all',
-                  style: AppButtonStyle.accent,
-                  size: AppButtonSize.small,
-                  onTap: () => _confirmRevokeAll(context, r, open),
-                ),
-          footer: closed == 0
-              ? null
-              : Text(
-                  '$closed of these ${closed == 1 ? 'is' : 'are'} closed '
-                  'and no longer show${closed == 1 ? 's' : ''} this record.',
-                ).muted.small,
-          children: access.isEmpty
-              ? [
-                  AppListRow(
-                    icon: AppIcons.lock,
-                    title: 'Only you',
-                    subtitle: 'Not shared through any link',
-                    onTap: r.isLocked
-                        ? null
-                        : () => openShareCreateSheet(
-                            context: context,
-                            records: [r.id],
-                          ),
-                    trailing: const AppBadge(
-                      icon: AppIcons.share,
-                      label: 'Share',
-                      variant: AppBadgeVariant.outline,
-                    ),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AppListHeader(
+            title: 'Who can see this',
+            count: open.isEmpty ? null : open.length,
+            trailing: open.length < 2
+                ? null
+                : AppButton(
+                    icon: AppIcons.xCircle,
+                    label: 'Revoke all',
+                    style: AppButtonStyle.accent,
+                    size: AppButtonSize.small,
+                    onTap: () => _confirmRevokeAll(context, r, open),
                   ),
-                ]
-              : [
-                  for (final a in access)
-                    AppListRow(
-                      icon: switch (a.kind) {
-                        AccessKind.link => AppIcons.link,
-                        AccessKind.requestAnswer => AppIcons.inboxFill,
-                        AccessKind.tool => AppIcons.plug,
-                      },
-                      title: a.link.label,
-                      subtitle: '${a.audience} · ${a.route}',
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          StatusLabel(a.link.status),
-                          if (a.isOpen && rowActions) ...[
-                            AppSpacing.gapXs,
-                            AppButton(
-                              icon: AppIcons.shieldSlash,
-                              label: a.kind == AccessKind.requestAnswer
-                                  ? 'Withdraw'
-                                  : 'Revoke',
-                              style: AppButtonStyle.ghost,
-                              size: AppButtonSize.small,
-                              onTap: () => _confirmRevokeAll(context, r, [a]),
-                            ),
-                          ],
-                        ],
-                      ),
-                      onTap: () =>
+          ),
+          if (all.isEmpty)
+            AppListCard(
+              children: [
+                AppListRow(
+                  icon: AppIcons.lock,
+                  title: 'Only you',
+                  subtitle: 'Not shared through any link',
+                  onTap: r.isLocked
+                      ? null
+                      : () => openShareCreateSheet(
+                          context: context,
+                          records: [r.id],
+                        ),
+                  trailing: const AppBadge(
+                    icon: AppIcons.share,
+                    label: 'Share',
+                    variant: AppBadgeVariant.outline,
+                  ),
+                ),
+              ],
+            )
+          else
+            AppAnimatedSize(
+              child: TileGrid(
+                children: [
+                  for (final a in shown)
+                    RecordAccessTile(
+                      key: ValueKey(a.link.id),
+                      access: a,
+                      busy: _changing.value == a.link.id,
+                      onOpen: () =>
                           context.go(AppRoutes.shareDetailFor(a.link.id)),
+                      onActive: (on) => _setActive(context, a, on),
+                      onRevoke: () => _confirmRevokeAll(context, r, [a]),
                     ),
                 ],
-        ),
-        AppListGroup(
-          title: 'Sections',
-          trailing: sections.isEmpty ? const SizedBox.shrink() : null,
-          children: sections.isEmpty
-              ? const [
-                  AppDetailRow(icon: AppIcons.info, label: 'Not in a section'),
-                ]
-              : [
-                  for (final s in sections)
-                    AppDetailRow(
-                      icon: AppIcons.folder,
-                      label: s.name.isEmpty ? s.key : s.name,
-                      value:
-                          '${s.records.length} '
-                          '${s.records.length == 1 ? 'record' : 'records'}',
-                      badge: AudienceTag(
-                        Audience(s.audienceKind, s.audienceGroups),
-                      ),
-                    ),
-                ],
-        ),
-      ],
+              ),
+            ),
+          if (rest > 0) ...[
+            AppSpacing.gapSm,
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: AppButton(
+                label: _allAccess.value ? 'Show less' : '$rest more',
+                icon: _allAccess.value
+                    ? AppIcons.chevronUp
+                    : AppIcons.chevronDown,
+                style: AppButtonStyle.ghost,
+                size: AppButtonSize.small,
+                onTap: () => _allAccess.value = !_allAccess.value,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// Pauses a link or takes it up again. A link may carry other records too,
+  /// so the message says that they go with it.
+  Future<void> _setActive(
+    BuildContext context,
+    RecordAccess access,
+    bool on,
+  ) async {
+    final link = access.link;
+    _changing.value = link.id;
+    final ok = await Stores.shares.updateShare(link.id, {
+      'status': on ? 'active' : 'paused',
+    });
+    _changing.value = null;
+    if (!context.mounted) return;
+    if (!ok) {
+      AppToast.error(
+        context,
+        on
+            ? 'The link could not be activated.'
+            : 'The link could not be paused.',
+        subtitle: Stores.shares.errorMessage,
+      );
+      return;
+    }
+    final more = link.records.length + link.sections.length > 1;
+    AppToast.success(
+      context,
+      on ? 'Link active again' : 'Link paused',
+      subtitle: more ? 'This includes everything else it shares.' : null,
+    );
+  }
+
+  Widget _sections(models.Record r) {
+    final sections = Stores.vault.sections
+        .where((s) => s.records.contains(r.id))
+        .toList();
+    return AppListGroup(
+      title: 'Sections',
+      trailing: sections.isEmpty ? const SizedBox.shrink() : null,
+      children: sections.isEmpty
+          ? const [AppDetailRow(icon: AppIcons.info, label: 'Not in a section')]
+          : [
+              for (final s in sections)
+                AppDetailRow(
+                  icon: AppIcons.folder,
+                  label: s.name.isEmpty ? s.key : s.name,
+                  value:
+                      '${s.records.length} '
+                      '${s.records.length == 1 ? 'record' : 'records'}',
+                  badge: AudienceTag(
+                    Audience(s.audienceKind, s.audienceGroups),
+                  ),
+                ),
+            ],
     );
   }
 
@@ -572,6 +582,7 @@ class _RecordDetailScreenState extends State<RecordDetailScreen> {
     }
     if (!context.mounted) return;
     if (failed == 0) {
+      AppHaptics.done();
       AppToast.success(context, n == 1 ? 'Link revoked' : '$n links revoked');
     } else {
       AppToast.error(
@@ -680,10 +691,31 @@ class _RecordDetailScreenState extends State<RecordDetailScreen> {
   }
 
   Widget _details(models.Record r) {
+    final parent = _find(r.aliasOf);
+    final mime = (r.mime ?? '').split(';').first;
     return AppListGroup(
       title: 'Details',
       trailing: const SizedBox.shrink(),
       children: [
+        if (r.isAlias)
+          AppDetailRow(
+            icon: AppIcons.link,
+            label: 'Alias of',
+            value: parent == null ? r.aliasOf ?? '' : _name(parent),
+            onTap: parent == null
+                ? null
+                : () => context.go(AppRoutes.recordDetailFor(parent.id)),
+          ),
+        // What a locked row holds describes only the encrypted blob.
+        if (r.isFile && !r.isLocked) ...[
+          AppDetailRow(
+            icon: AppIcons.fileEarmark,
+            label: 'Size',
+            value: formatBytes(r.size),
+          ),
+          if (mime.isNotEmpty)
+            AppDetailRow(icon: AppIcons.info, label: 'Type', value: mime),
+        ],
         AppDetailRow(
           icon: AppIcons.key,
           label: 'Key',
@@ -772,70 +804,62 @@ class _RecordDetailScreenState extends State<RecordDetailScreen> {
       ).delete(r);
 }
 
-/// The record's value, in full and in the mono face. A hidden value is masked
-/// until the row is tapped, and the row itself is the reveal control.
-class _ValueRow extends StatelessWidget {
-  final IconData icon;
-  final String text;
+/// The value card beside what the record is called and can do, or above it
+/// where the two would crowd each other.
+class _BesideHeader extends StatelessWidget {
+  final Widget card;
+  final Widget header;
 
-  /// Null for a value that is never masked; otherwise whether it is masked now.
-  final bool? masked;
-  final VoidCallback? onToggle;
+  const _BesideHeader({required this.card, required this.header});
 
-  const _ValueRow({
-    required this.icon,
-    required this.text,
-    this.masked,
-    this.onToggle,
-  });
+  static const double _beside = 720;
 
   @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final row = Padding(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 18, color: scheme.onSurfaceVariant),
-          AppSpacing.gapMd,
-          Expanded(
-            child: masked ?? false
-                ? Align(
-                    alignment: Alignment.centerLeft,
-                    child: RedactionBar(
-                      width: (text.length * 9.0).clamp(48.0, 240.0),
-                    ),
-                  )
-                : AppText(text, maxLines: 6).mono,
-          ),
-          if (masked != null) ...[
-            AppSpacing.gapSm,
-            Tooltip(
-              message: masked! ? 'Show' : 'Hide',
-              child: Icon(
-                masked! ? AppIcons.eye : AppIcons.eyeSlash,
-                size: 18,
-                color: scheme.onSurfaceVariant,
-              ),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => box.maxWidth < _beside
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [card, AppSpacing.gapXl, header],
+          )
+        : Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.md),
+            child: Row(
+              children: [
+                Expanded(child: card),
+                const SizedBox(width: AppSpacing.xxl),
+                Expanded(child: header),
+              ],
             ),
-          ],
-        ],
-      ),
-    );
-    if (onToggle == null) return row;
-    // Square like every row in a card; the card's clip rounds the ends.
-    return Semantics(
-      button: true,
-      label: masked! ? 'Hidden value. Show' : 'Hide value',
-      child: AppFocusRing(
-        borderRadius: BorderRadius.zero,
-        child: InkWell(
-          onTap: onToggle,
-          borderRadius: BorderRadius.zero,
-          child: row,
-        ),
-      ),
-    );
-  }
+          ),
+  );
+}
+
+/// Two columns of groups where there is room, one after the other elsewhere.
+class _Halves extends StatelessWidget {
+  final List<Widget> start;
+  final Widget end;
+
+  const _Halves({required this.start, required this.end});
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => box.maxWidth < 720
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [...start, end],
+          )
+        : Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: start,
+                ),
+              ),
+              AppSpacing.gapLg,
+              Expanded(child: end),
+            ],
+          ),
+  );
 }

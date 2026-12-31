@@ -11,7 +11,7 @@
       },
       "operator": {
         "name": "Revoked",
-        "security": "https://github.com/argseby/revoked/security"
+        "security": "https://github.com/sbkiunke/revoked/security"
       },
       "privacy_policy": "https://revoked.link/privacy",
       "self_hostable": true,
@@ -86,7 +86,7 @@
       },
       "operator": {
         "name": "Revoked",
-        "security": "https://github.com/argseby/revoked/security"
+        "security": "https://github.com/sbkiunke/revoked/security"
       },
       "privacy_policy": "https://revoked.link/privacy",
       "self_hostable": true,
@@ -159,10 +159,10 @@
       },
       "operator": {
         "name": "Revoked",
-        "security": "https://github.com/argseby/revoked/security"
+        "security": "https://github.com/sbkiunke/revoked/security"
       },
       "privacy_policy": "https://revoked.link/privacy",
-      "source": "https://github.com/argseby/packet",
+      "source": "https://github.com/sbkiunke/packet",
       "self_hostable": true,
       "servers": [],
       "languages": [
@@ -236,7 +236,7 @@
       "install": "flutter pub add revoked_sign_in",
       "registry": "https://pub.dev/packages/revoked_sign_in",
       "docs": "https://docs.revoked.link/api/sign-in/",
-      "source": "https://github.com/argseby/revoked/tree/main/packages/revoked_sign_in",
+      "source": "https://github.com/sbkiunke/revoked/tree/main/packages/revoked_sign_in",
       "license": "MPL-2.0",
       "does": [
         "sign_in"
@@ -255,7 +255,7 @@
       "install": "npm install @kiunke.dev/revoked",
       "registry": "https://www.npmjs.com/package/@kiunke.dev/revoked",
       "docs": "https://docs.revoked.link/api/sdk/",
-      "source": "https://github.com/argseby/revoked/tree/main/packages/revoked-js",
+      "source": "https://github.com/sbkiunke/revoked/tree/main/packages/revoked-js",
       "license": "MPL-2.0",
       "does": [
         "share",
@@ -274,9 +274,9 @@
         "en": "Lets an AI assistant that supports MCP prepare shares, requests and attestations. Each action is confirmed in the Revoked app, and values stay out of the assistant unless reading is allowed.",
         "de": "Lässt einen KI-Assistenten mit MCP-Unterstützung Freigaben, Anfragen und Bestätigungen vorbereiten. Jede Aktion wird in der Revoked-App bestätigt, und Werte bleiben dem Assistenten verborgen, solange Lesen nicht erlaubt ist."
       },
-      "registry": "https://github.com/argseby/revoked/releases/latest",
+      "registry": "https://github.com/sbkiunke/revoked/releases/latest",
       "docs": "https://docs.revoked.link/guide/assistant/",
-      "source": "https://github.com/argseby/revoked/tree/main/cmd/revoked-mcp",
+      "source": "https://github.com/sbkiunke/revoked/tree/main/cmd/revoked-mcp",
       "license": "AGPL-3.0",
       "does": [
         "share",

@@ -79,4 +79,4 @@ at most once a day; only the file is fetched, and no search or selection
 leaves the device.
 
 How a service is listed, and what it must meet, is described in
-[`services/README.md`](https://github.com/argseby/revoked/tree/main/services).
+[`services/README.md`](https://github.com/sbkiunke/revoked/tree/main/services).

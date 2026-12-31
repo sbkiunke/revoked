@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:revoked_app/core/design/radius.dart';
 import 'package:revoked_app/core/design/spacing.dart';
 import 'package:revoked_app/core/design/text_styles.dart';
+import 'package:revoked_app/core/widgets/app_pressable.dart';
 import 'package:revoked_app/core/widgets/app_spinner.dart';
 import 'package:revoked_app/core/design/app_colors.dart';
 
@@ -12,7 +13,7 @@ import 'package:revoked_app/core/design/app_colors.dart';
 /// is only for a control repeated on every row or group — a ⋮ menu — where an
 /// [accent] fill on each one would outweigh the content it sits beside.
 /// [destructive] is the solid red of a confirmation; [danger] is the same
-/// warning outlined, for a destructive action resting on a page, so it is
+/// warning on a pale tint, for a destructive action resting on a page, so it is
 /// never the loudest thing on it.
 enum AppButtonStyle { primary, accent, outline, destructive, danger, ghost }
 
@@ -73,7 +74,7 @@ class AppButton extends StatelessWidget {
     this.onLongPress,
     this.style = AppButtonStyle.primary,
     this.size = AppButtonSize.normal,
-    this.borderRadius = AppRadius.allMd,
+    this.borderRadius = AppRadius.allPill,
     this.busy = false,
     this.tooltip,
     this.showTooltip = true,
@@ -93,11 +94,15 @@ class AppButton extends StatelessWidget {
 
     final (Color background, Color foreground) = switch (style) {
       AppButtonStyle.primary => (scheme.primary, scheme.onPrimary),
-      // Outlined rather than tinted: a pale fill reads as disabled on white
-      // and turns muddy on an alert's colour.
-      AppButtonStyle.accent => (Colors.transparent, scheme.onSurface),
+      // A wash of ink rather than a fixed grey, so it stays a step away from
+      // the page, a card or an alert alike. Its label keeps full ink, which
+      // is what tells it from a disabled one.
+      AppButtonStyle.accent => (
+        scheme.onSurface.withValues(alpha: 0.08),
+        scheme.onSurface,
+      ),
       AppButtonStyle.destructive => (scheme.dangerFill, scheme.onDangerFill),
-      AppButtonStyle.danger => (Colors.transparent, scheme.danger),
+      AppButtonStyle.danger => (scheme.dangerContainer, scheme.danger),
       AppButtonStyle.ghost ||
       AppButtonStyle.outline => (Colors.transparent, scheme.onSurfaceVariant),
     };
@@ -127,45 +132,44 @@ class AppButton extends StatelessWidget {
             ],
           );
 
-    final button = FilledButton(
-      onPressed: busy ? null : onTap,
-      onLongPress: busy ? null : onLongPress,
-      style:
-          FilledButton.styleFrom(
-            backgroundColor: background,
-            foregroundColor: foreground,
-            disabledBackgroundColor: scheme.onSurface.withValues(alpha: 0.12),
-            disabledForegroundColor: scheme.onSurface.withValues(alpha: 0.38),
-            elevation: 0,
-            minimumSize: Size(iconOnly ? extent : 0, extent),
-            padding: iconOnly
-                ? EdgeInsets.zero
-                : EdgeInsets.symmetric(
-                    horizontal: small ? AppSpacing.md : AppSpacing.lg,
-                  ),
-            shape: RoundedRectangleBorder(borderRadius: borderRadius),
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            visualDensity: VisualDensity.standard,
-          ).copyWith(
-            // Keyboard focus: a 2 px accent ring just outside the fill, the same
-            // ring `AppFocusRing` draws around rows.
-            side: WidgetStateProperty.resolveWith(
-              (states) => states.contains(WidgetState.focused)
-                  ? BorderSide(
-                      color: scheme.accent,
-                      width: 2,
-                      strokeAlign: BorderSide.strokeAlignOutside,
-                    )
-                  : style == AppButtonStyle.accent
-                  ? BorderSide(color: scheme.outline)
-                  : style == AppButtonStyle.outline
-                  ? BorderSide(color: scheme.outlineVariant)
-                  : style == AppButtonStyle.danger
-                  ? BorderSide(color: scheme.danger.withValues(alpha: 0.5))
-                  : null,
+    final button = AppPressable(
+      enabled: !busy && onTap != null,
+      child: FilledButton(
+        onPressed: busy ? null : onTap,
+        onLongPress: busy ? null : onLongPress,
+        style:
+            FilledButton.styleFrom(
+              backgroundColor: background,
+              foregroundColor: foreground,
+              disabledBackgroundColor: scheme.onSurface.withValues(alpha: 0.12),
+              disabledForegroundColor: scheme.onSurface.withValues(alpha: 0.38),
+              elevation: 0,
+              minimumSize: Size(iconOnly ? extent : 0, extent),
+              padding: iconOnly
+                  ? EdgeInsets.zero
+                  : EdgeInsets.symmetric(
+                      horizontal: small ? AppSpacing.md : AppSpacing.lg,
+                    ),
+              shape: RoundedRectangleBorder(borderRadius: borderRadius),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              visualDensity: VisualDensity.standard,
+            ).copyWith(
+              // Keyboard focus: a 2 px accent ring just outside the fill, the same
+              // ring `AppFocusRing` draws around rows.
+              side: WidgetStateProperty.resolveWith(
+                (states) => states.contains(WidgetState.focused)
+                    ? BorderSide(
+                        color: scheme.accent,
+                        width: 2,
+                        strokeAlign: BorderSide.strokeAlignOutside,
+                      )
+                    : style == AppButtonStyle.outline
+                    ? BorderSide(color: scheme.outlineVariant)
+                    : null,
+              ),
             ),
-          ),
-      child: content,
+        child: content,
+      ),
     );
 
     if (tooltip == null) return button;

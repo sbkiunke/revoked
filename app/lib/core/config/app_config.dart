@@ -51,10 +51,10 @@ class AppConfig {
 
   /// Where the project lives, shown in Settings → About. Not the API: these
   /// are the same for every deployment, whoever hosts the server.
-  static const String repoUrl = 'https://github.com/argseby/revoked';
+  static const String repoUrl = 'https://github.com/sbkiunke/revoked';
   static const String docsUrl = 'https://docs.revoked.link';
   static const String issuesUrl =
-      'https://github.com/argseby/revoked/issues/new';
+      'https://github.com/sbkiunke/revoked/issues/new';
 
   /// The release this build shipped in. The release workflow sets it from the
   /// tag (`--dart-define=APP_VERSION=v0.22.0`); a local build is `dev`.
@@ -76,13 +76,13 @@ class AppConfig {
   /// The list of domains impersonating Revoked, read from the repository so
   /// a new one reaches every installed app without a release.
   static const String blockedDomainsUrl =
-      'https://raw.githubusercontent.com/argseby/revoked/main/blocked-domains.txt';
+      'https://raw.githubusercontent.com/sbkiunke/revoked/main/blocked-domains.txt';
 
   /// The reviewed list of Works with Revoked, built from `services/` by
   /// `cmd/works-with`. Read from the repository like the list above, so a
   /// newly listed service reaches every installed app without a release.
   static const String worksWithCatalogUrl =
-      'https://raw.githubusercontent.com/argseby/revoked/main/app/assets/works_with/catalog.json';
+      'https://raw.githubusercontent.com/sbkiunke/revoked/main/app/assets/works_with/catalog.json';
 
   /// Where a listing is proposed, changed or reported.
   static const String worksWithRepoUrl = '$repoUrl/tree/main/services';
