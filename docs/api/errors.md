@@ -151,7 +151,9 @@ more than one status. A newer server can send a code missing from this list.
 | `file_too_large` | The file exceeds this server's maximum file size. |
 | `forbidden_workspace_access` | This user does not have access to this workspace. |
 | `grant_batch_invalid` | The batch is empty or exceeds the per-request limit. |
+| `grant_changed` | The entry was changed since it was last read. |
 | `grant_events_unverified` | The events are not signed by the server they claim to come from. |
+| `grant_not_writable` | The person did not allow this service to change that entry. |
 | `group_name_invalid` | A group's name is 1 to 80 characters. |
 | `group_not_found` | Group not found. |
 | `handshake_failed` | The handshake could not be completed. |
@@ -188,6 +190,8 @@ more than one status. A newer server can send a code missing from this list.
 | `link_revoked` | This link has been revoked. |
 | `missing_active_workspace` | No active workspace is selected for this account. |
 | `missing_permission` | Workspace access does not include this action. |
+| `muffin_disabled` | This server does not work with Muffin. |
+| `muffin_unreachable` | Muffin is not answering. Please try again later. |
 | `not_authenticated` | Authentication is required. |
 | `not_authorized` | This request is not permitted. |
 | `not_record_editor` | This item can be changed only by its owner and the members it is opened to for editing. |
@@ -282,6 +286,7 @@ more than one status. A newer server can send a code missing from this list.
 | `vault_section_not_writable` | This key or tool cannot write to that section. |
 | `vault_storage_exceeded` | This key or tool has reached its vault storage limit. |
 | `watermark_text_invalid` | A stamp text must be a single line of 1 to 120 characters. |
+| `web_session_limited` | A web session reaches the web pages only. This needs the Revoked app. |
 | `webhook_delivery_not_found` | Delivery not found. |
 | `webhook_disabled` | This webhook is disabled. |
 | `webhook_events_invalid` | At least one event from the event list is required. |

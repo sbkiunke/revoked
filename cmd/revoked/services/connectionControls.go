@@ -245,7 +245,8 @@ func ResumeSignIn(app core.App, row *core.Record) error {
 // With newID the service gets a new subject at the next sign-in, and everything
 // else that would tie that sign-in to this one goes too. The link is detached
 // so the next share mints another: its id reaches the service. The name choice
-// is forgotten so it is not offered again by default. The row keeps the scopes,
+// is forgotten so it is not offered again by default. The ID shared with other
+// apps of its operator is withheld from it for good. The row keeps the scopes,
 // because the service still holds what it learned.
 //
 // Disconnecting again can only add a new ID, never take one back.
@@ -277,6 +278,8 @@ func DisconnectSignIn(app core.App, row *core.Record, newID bool) error {
 			row.Set(f.Link, "")
 			row.Set(f.NameRecord, "")
 			row.Set(f.NameIdentity, "")
+			row.Set(f.FamilyShared, false)
+			row.Set(f.FamilyWithheld, true)
 		}
 		return tx.Save(row)
 	})

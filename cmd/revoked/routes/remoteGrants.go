@@ -7,9 +7,11 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -19,6 +21,7 @@ import (
 	"revoked/util"
 
 	"github.com/pocketbase/dbx"
+	validation "github.com/pocketbase/ozzo-validation/v4"
 	"github.com/pocketbase/pocketbase/core"
 )
 
@@ -27,12 +30,13 @@ const maxGrantEventsPerBatch = 1000
 
 var requestSlugPattern = regexp.MustCompile(util.SlugPattern)
 
-// RemoteGrantsRoute exposes the four endpoints that let an answer live on the
+// RemoteGrantsRoute exposes the endpoints that let an answer live on the
 // responder's server while the requester's server reads it:
 //
 //	POST /api/requests/remote               responder's app → responder's server
 //	POST /api/public/requests/{slug}/remote responder's server → requester's server
 //	POST /api/grants/resolve                requester's server → responder's server
+//	POST /api/grants/write                  service signed in to → its user's server
 //	POST /api/grants/events                 responder's server → requester's server
 //
 // The answer's values never leave the responder's server except as the answer
@@ -48,6 +52,9 @@ func RemoteGrantsRoute(app core.App, root *server.RootKey) {
 		})
 		e.Router.POST("/api/grants/resolve", func(re *core.RequestEvent) error {
 			return resolveGrantBatch(app, re)
+		})
+		e.Router.POST("/api/grants/write", func(re *core.RequestEvent) error {
+			return writeGrant(app, re)
 		})
 		e.Router.POST("/api/grants/events", func(re *core.RequestEvent) error {
 			return receiveGrantEvents(app, root, re)
@@ -666,6 +673,54 @@ func resolveGrantBatch(app core.App, re *core.RequestEvent) error {
 	}
 	re.Response.Header().Set("Cache-Control", "no-store")
 	return re.JSON(http.StatusOK, map[string]any{"items": services.ReadGrants(app, body.Grants)})
+}
+
+// auditSignInWrote is a service changing entries its user let it change. It
+// names the keys, never the values.
+const auditSignInWrote = "sign_in_wrote_entry"
+
+// writeGrant lets a service change entries a person shared with it at sign-in
+// and allowed it to change.
+func writeGrant(app core.App, re *core.RequestEvent) error {
+	if !allowRequest(re, grantPeerLimiter, "") {
+		return rateLimitedResponse(re)
+	}
+	var body struct {
+		services.GrantReadItem
+		Values map[string]string `json:"values"`
+	}
+	if err := re.BindBody(&body); err != nil || body.ID == "" || len(body.Values) == 0 || len(body.Values) > util.OIDCMaxLinkKeys {
+		return appErrorResponse(re, http.StatusBadRequest, &util.Errors.GrantBatchInvalid)
+	}
+	if !allowRequest(re, vaultWriteLimiter, body.ID) {
+		return rateLimitedResponse(re)
+	}
+	result, link, err := services.WriteGrant(app, body.GrantReadItem, body.Values)
+	switch {
+	case errors.Is(err, services.ErrGrantNotWritable):
+		return appErrorResponse(re, http.StatusForbidden, &util.Errors.GrantNotWritable)
+	case errors.Is(err, services.ErrGrantChanged):
+		return appErrorResponse(re, http.StatusPreconditionFailed, &util.Errors.GrantChanged)
+	case err != nil:
+		var verr validation.Errors
+		if errors.As(err, &verr) {
+			return re.BadRequestError("The entry could not be saved.", verr)
+		}
+		return re.InternalServerError("Failed to save the entry", err)
+	}
+	if link != nil {
+		keys := slices.Sorted(maps.Keys(body.Values))
+		saveAuditRow(app, re, auditRow{
+			user:       link.GetString(util.Fields.Link.User),
+			workspace:  link.GetString(util.Fields.Link.Workspace),
+			action:     auditSignInWrote,
+			collection: util.Coll.Links,
+			recordID:   link.Id,
+			fields:     map[string]any{"clientId": link.GetString(util.Fields.Link.SignInClient), "keys": keys},
+		})
+	}
+	re.Response.Header().Set("Cache-Control", "no-store")
+	return re.JSON(http.StatusOK, result)
 }
 
 // receiveGrantEvents takes a signed batch of events from a responder's server.

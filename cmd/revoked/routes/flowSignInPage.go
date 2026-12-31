@@ -11,7 +11,7 @@ package routes
 const signInPageScript = `
 var host = '';
 var consent = null, pausedRedirect = '';
-var controls = { scopes: {}, name: null, links: {} };
+var controls = { scopes: {}, name: null, links: {}, family: null, write: null };
 
 function scopeRow(item) {
   if (item.scope === 'revoked_identity') {
@@ -43,9 +43,29 @@ function scopeRow(item) {
   return row;
 }
 
+// The ID the apps of one operator would share. Never ticked unless it was
+// the last time, and every address is there to read.
+function familyRow(family) {
+  var name = family.origin.replace(/^https?:\/\//, '');
+  controls.family = controls.family || checkRow(t('si.family', name), t('si.familyNote'), family.shared, false);
+  var more = el('details', 'fine left');
+  more.appendChild(el('summary', '', t('si.familyApps', family.members.length)));
+  family.members.forEach(function (m) { more.appendChild(el('div', '', m.replace(/^https?:\/\//, ''))); });
+  var wrap = el('div', 'flow');
+  wrap.appendChild(controls.family);
+  wrap.appendChild(more);
+  return wrap;
+}
+
+// Common keys have a name in every language; the others are spelled out.
+function keyName(key) {
+  var known = t('key.' + key);
+  return known && known !== 'key.' + key ? known : labelOf(null, key);
+}
+
 function linkRow(item) {
   var box = el('label', 'form-row pick-row');
-  box.appendChild(el('span', 'form-row-t', labelOf(null, item.key)));
+  box.appendChild(el('span', 'form-row-t', keyName(item.key)));
   if (!controls.links[item.key]) {
     var opts = [{ value: '', label: t('si.notShared') }];
     var pick = '';
@@ -54,10 +74,17 @@ function linkRow(item) {
       if (o.shared) pick = o.id;
       if (!pick && o.key === item.key) pick = o.id;
     });
+    // Without an entry of their own, people can leave filling one to the service.
+    if (consent.write) opts.push({ value: 'new', label: t('si.newEntry', host) });
     controls.links[item.key] = selectOf(opts, pick);
   }
   box.appendChild(controls.links[item.key]);
   return box;
+}
+
+function writeRow(write) {
+  controls.write = controls.write || checkRow(t('si.write'), t('si.writeNote', host), write.allowed, false);
+  return controls.write;
 }
 
 function decision(approve) {
@@ -73,9 +100,13 @@ function decision(approve) {
     var parts = controls.name.value.split(':');
     body.name = { kind: parts[0], id: parts.slice(1).join(':') };
   }
+  body.family = !!(controls.family && controls.family.box.checked);
+  body.write = !!(controls.write && controls.write.box.checked);
   body.links = {};
+  body.labels = {};
   Object.keys(controls.links).forEach(function (k) {
     if (controls.links[k].value) body.links[k] = controls.links[k].value;
+    if (controls.links[k].value === 'new') body.labels[k] = keyName(k);
   });
   return body;
 }
@@ -132,7 +163,11 @@ redraw = function () {
     flow.appendChild(list);
   }
   if ((consent.scopes || []).length) section(t('si.asks'), consent.scopes, scopeRow);
-  if ((consent.links || []).length) section(t('si.entries'), consent.links, linkRow);
+  if ((consent.links || []).length) {
+    section(t('si.entries'), consent.links, linkRow);
+    if (consent.write) $('flow').lastChild.appendChild(writeRow(consent.write));
+  }
+  if (consent.family) section(t('si.familyTitle'), [consent.family], familyRow);
   var allow = button('big', t('si.allow'), null);
   allow.addEventListener('click', busyWhile(allow, function () { return answer(true); }));
   flow.appendChild(allow);
@@ -158,7 +193,7 @@ function askedBeforeSignIn() {
       var c = claims[m] && claims[m].revoked_links;
       ((c && c.values) || []).forEach(function (k) { if (keys.indexOf(k) < 0) keys.push(k); });
     });
-    keys.forEach(function (k) { rows.push({ label: labelOf(null, k), note: t('si.entry') }); });
+    keys.forEach(function (k) { rows.push({ label: keyName(k), note: t('si.entry') }); });
   } catch (e) {}
   var wrap = el('div', 'flow');
   if (!rows.length) return wrap;

@@ -44,6 +44,8 @@ var Errors = struct {
 	DavLinkProtected              AppError
 	DavReadOnly                   AppError
 	GrantBatchInvalid             AppError
+	GrantNotWritable              AppError
+	GrantChanged                  AppError
 	FailedToCreateRecord          AppError
 	ForbiddenWorkspaceAccess      AppError
 	DuplicateValues               AppError
@@ -190,6 +192,9 @@ var Errors = struct {
 	OIDCNameTooLong               AppError
 	OIDCSignInPaused              AppError
 	ApprovalInvalid               AppError
+	WebSessionLimited             AppError
+	MuffinDisabled                AppError
+	MuffinUnreachable             AppError
 	AttestationsDisabled          AppError
 	AttestationTypeInvalid        AppError
 	AttestationClaimsInvalid      AppError
@@ -871,6 +876,18 @@ var Errors = struct {
 		ErrorCode: "approval_invalid",
 		ErrorText: "This approval has expired, was already used or was given for something else.",
 	},
+	WebSessionLimited: AppError{
+		ErrorCode: "web_session_limited",
+		ErrorText: "A web session reaches the web pages only. This needs the Revoked app.",
+	},
+	MuffinDisabled: AppError{
+		ErrorCode: "muffin_disabled",
+		ErrorText: "This server does not work with Muffin.",
+	},
+	MuffinUnreachable: AppError{
+		ErrorCode: "muffin_unreachable",
+		ErrorText: "Muffin is not answering. Please try again later.",
+	},
 	AttestationsDisabled: AppError{
 		ErrorCode: "attestations_disabled",
 		ErrorText: "This server does not issue attestations. Issuing is enabled by its operator.",
@@ -1158,6 +1175,14 @@ var Errors = struct {
 	GrantBatchInvalid: AppError{
 		ErrorCode: "grant_batch_invalid",
 		ErrorText: "The batch is empty or exceeds the per-request limit.",
+	},
+	GrantNotWritable: AppError{
+		ErrorCode: "grant_not_writable",
+		ErrorText: "The person did not allow this service to change that entry.",
+	},
+	GrantChanged: AppError{
+		ErrorCode: "grant_changed",
+		ErrorText: "The entry was changed since it was last read.",
 	},
 }
 

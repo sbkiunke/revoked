@@ -15,7 +15,8 @@ An approved [Sign in with Revoked](../api/sign-in.md) is logged under the
 names of the scopes and vault keys it was given, never their values. The person
 pausing, activating or disconnecting that service is logged there too, as
 `sign_in_paused`, `sign_in_resumed` and `sign_in_disconnected`, the last with
-whether they chose a new ID.
+whether they chose a new ID. A service changing an entry it was allowed to
+change is logged under `links` as `sign_in_wrote_entry`, with the keys.
 
 What a connected tool does is logged under the `connections` collection, by
 the tool's origin:

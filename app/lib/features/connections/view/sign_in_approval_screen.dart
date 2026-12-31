@@ -61,6 +61,12 @@ class _SignInApprovalScreenState extends State<SignInApprovalScreen> {
   /// [SignInPicker.newValue], or empty for none.
   final _nameChoice = Local<String>('');
 
+  /// Whether to share the ID the operator's apps have in common.
+  final _family = Local<bool>(false);
+
+  /// Whether the service may change the entries it gets.
+  final _write = Local<bool>(false);
+
   /// What each picker held before its switch was turned off.
   final Map<String, String> _lastPicks = {};
 
@@ -110,6 +116,8 @@ class _SignInApprovalScreenState extends State<SignInApprovalScreen> {
         for (final l in consent.links)
           l.key: consent.newId ? '' : l.match?.id ?? '',
       };
+      _family.value = consent.family?.shared ?? false;
+      _write.value = !consent.newId && (consent.writeAllowed ?? false);
       _consent.value = consent;
       _stage.value = _Stage.consent;
     } catch (e) {
@@ -159,6 +167,8 @@ class _SignInApprovalScreenState extends State<SignInApprovalScreen> {
           for (final e in _links.value.entries)
             if (e.value != SignInPicker.newValue) e.key: e.value,
         },
+        family: _family.value,
+        write: _write.value,
         name: _pickedName,
         newName: _typingName ? Stores.signInApproval.nameDraft.text.trim() : '',
         newValues: {
@@ -570,6 +580,38 @@ class _SignInApprovalScreenState extends State<SignInApprovalScreen> {
                       padding: const EdgeInsets.all(AppSpacing.md),
                       child: _linkRow(c, l),
                     ),
+                  if (c.writeAllowed != null)
+                    pad(
+                      AppCheckRow(
+                        label: 'Changes in both directions',
+                        subtitle:
+                            '$host may also change the entries shared above.',
+                        value: _write.value,
+                        onChanged: _busy.value
+                            ? null
+                            : (on) => _write.value = on,
+                      ),
+                    ),
+                ],
+              ),
+            if (c.family case final family?)
+              AppListGroup(
+                title: 'Shared ID',
+                trailing: quiet,
+                footer: Text(family.hosts.join(' · ')),
+                children: [
+                  pad(
+                    AppCheckRow(
+                      label: 'Recognised across apps by ${family.host}',
+                      subtitle:
+                          'The apps below can tell that this is the same '
+                          'account. Signing in works without it.',
+                      value: _family.value,
+                      onChanged: _busy.value
+                          ? null
+                          : (on) => _family.value = on,
+                    ),
+                  ),
                 ],
               ),
             if (_error.value != null)

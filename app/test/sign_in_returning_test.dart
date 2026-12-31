@@ -12,6 +12,7 @@ import 'package:revoked_app/core/models/sign_in_request.dart';
 import 'package:revoked_app/core/services/device_unlock.dart';
 import 'package:revoked_app/core/stores.dart';
 import 'package:revoked_app/core/theme/app_theme.dart';
+import 'package:revoked_app/core/widgets/app_checkbox.dart';
 import 'package:revoked_app/features/connections/view/sign_in_approval_screen.dart';
 
 class _Unlock implements DeviceUnlock {
@@ -25,9 +26,11 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   Map<String, dynamic>? returning;
+  Map<String, dynamic>? family;
 
   Map<String, dynamic> consentJson() => {
     'returning': ?returning,
+    'family': ?family,
     'ticket': 'tkt0123456789',
     'client': 'https://club.example',
     'account': {'email': 'ada@home.test'},
@@ -81,6 +84,7 @@ void main() {
     FlutterSecureStorage.setMockInitialValues({});
     await Stores.init(httpClient: MockClient(server), unlock: _Unlock());
     returning = null;
+    family = null;
   });
 
   final request = SignInRequest.fromQuery({
@@ -137,6 +141,28 @@ void main() {
     expect(first.returning, isNull);
     expect(first.isNewScope('email'), isFalse);
     expect(first.links.single.shared, isNull);
+  });
+
+  testWidgets('an ID for all apps of an operator is asked for, never ticked', (
+    tester,
+  ) async {
+    family = {
+      'origin': 'https://operator.example',
+      'members': ['https://club.example', 'https://shop.example'],
+      'shared': false,
+    };
+    await show(tester);
+    const label = 'Recognised across apps by operator.example';
+    final row = find.ancestor(
+      of: find.text(label),
+      matching: find.byType(AppCheckRow),
+    );
+    expect(tester.widget<AppCheckRow>(row).value, isFalse);
+    expect(find.text('club.example · shop.example'), findsOneWidget);
+    await tester.ensureVisible(find.text(label));
+    await tester.tap(find.text(label));
+    await tester.pumpAndSettle();
+    expect(tester.widget<AppCheckRow>(row).value, isTrue);
   });
 
   testWidgets('a first sign-in shows no return', (tester) async {

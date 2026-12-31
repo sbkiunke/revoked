@@ -22,6 +22,12 @@ import (
 const (
 	ApprovalPurposeSignIn  = "signin"
 	ApprovalPurposeConnect = "connect"
+	// ApprovalPurposeReveal opens one hidden entry in the web vault; the
+	// ticket is the entry's id.
+	ApprovalPurposeReveal = "reveal"
+	// ApprovalPurposeChange gives one entry a new value in the web vault; the
+	// ticket is the entry's id.
+	ApprovalPurposeChange = "change"
 )
 
 // approvalPrefix separates an approval's challenge from every other one this
@@ -81,8 +87,12 @@ func ApprovalsRoute(app core.App, root *server.RootKey) {
 				Ticket  string `json:"ticket"`
 			}
 			if err := re.BindBody(&body); err != nil || body.Ticket == "" || len(body.Ticket) > 256 ||
-				(body.Purpose != ApprovalPurposeSignIn && body.Purpose != ApprovalPurposeConnect) {
+				(body.Purpose != ApprovalPurposeSignIn && body.Purpose != ApprovalPurposeConnect &&
+					body.Purpose != ApprovalPurposeReveal && body.Purpose != ApprovalPurposeChange) {
 				return appErrorResponse(re, http.StatusBadRequest, &util.Errors.PasskeyRequestInvalid)
+			}
+			if isWebSession(re) && body.Purpose != ApprovalPurposeReveal && body.Purpose != ApprovalPurposeChange {
+				return appErrorResponse(re, http.StatusForbidden, &util.Errors.WebSessionLimited)
 			}
 			w, ok := passkeyAuthority(re, root)
 			if !ok {

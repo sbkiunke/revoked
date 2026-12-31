@@ -92,6 +92,8 @@ class SignInApproval {
   /// is the name picked for this service; [newName] is one to save first, as
   /// a vault entry of its own, once the person has confirmed. [newValues] maps
   /// a key asked for to a value to save the same way and share under that key.
+  /// [family] shares the ID that the apps of one operator have in common.
+  /// [write] lets the service change the entries in [links] and [newValues].
   Future<String> decide(
     SignInConsent consent, {
     required bool approve,
@@ -100,6 +102,8 @@ class SignInApproval {
     SignInNameOption? name,
     String newName = '',
     Map<String, String> newValues = const {},
+    bool family = false,
+    bool write = false,
   }) async {
     final body = <String, dynamic>{
       'ticket': consent.ticket,
@@ -134,6 +138,8 @@ class SignInApproval {
         body['name'] = {'kind': given.kind, 'id': given.id};
       }
       body['scopes'] = scopes.toList();
+      if (family) body['family'] = true;
+      if (write) body['write'] = true;
       body['links'] = {
         for (final e in links.entries)
           if (e.value.isNotEmpty) e.key: e.value,

@@ -5,6 +5,7 @@ import (
 	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"os"
 	"slices"
 	"sort"
@@ -177,6 +178,67 @@ func ReadGrants(app core.App, items []GrantReadItem) []GrantReadResult {
 		out = append(out, result)
 	}
 	return out
+}
+
+// Why a service could not change an entry shared with it.
+var (
+	ErrGrantNotWritable = errors.New("entry may not be changed by the service")
+	ErrGrantChanged     = errors.New("entry changed since it was read")
+)
+
+// WriteGrant changes entries a person shared at sign-in and allowed the
+// service to change. etag, when given, has to be the one of the values as they
+// stand, so a change made meanwhile is not lost. A grant that no longer
+// resolves is answered with its status and nothing is written. The second
+// value is the link, for the audit log; nil when nothing was written.
+func WriteGrant(app core.App, item GrantReadItem, values map[string]string) (GrantReadResult, *core.Record, error) {
+	result := GrantReadResult{ID: item.ID, Status: GrantStatusNotFound, MaxAge: GrantMaxAge()}
+	var written *core.Record
+	err := app.RunInTransaction(func(tx core.App) error {
+		link, err := tx.FindRecordById(util.Coll.Links, item.ID)
+		if err != nil || link == nil || !grantTokenMatches(link, item.Token) {
+			return nil
+		}
+		now := ResolveGrant(tx, link)
+		result.Status, result.ETag = now.Status, now.ETag
+		if now.Status != util.StatusActive {
+			return nil
+		}
+		var allowed []string
+		_ = link.UnmarshalJSONField(util.Fields.Link.WriteKeys, &allowed)
+		grants := LinkGrantMap(link)
+		f := util.Fields.Record
+		for key := range values {
+			if _, there := now.Values[key]; !there || !slices.Contains(allowed, key) {
+				return ErrGrantNotWritable
+			}
+		}
+		if item.ETag != "" && item.ETag != now.ETag {
+			return ErrGrantChanged
+		}
+		for key, value := range values {
+			rec, err := tx.FindRecordById(util.Coll.Records, grants[key])
+			if err != nil {
+				return err
+			}
+			// The owner may have moved the value since; an alias has none of its own.
+			if rec.GetString(f.AliasOf) != "" || rec.GetString(f.Type) == util.TypeFile || IsSealed(rec) {
+				return ErrGrantNotWritable
+			}
+			if rec.GetString(f.Value) == value {
+				continue
+			}
+			rec.Set(f.Value, value)
+			if err := tx.Save(rec); err != nil {
+				return err
+			}
+		}
+		after := ResolveGrant(tx, link)
+		result.Status, result.ETag, result.Values = after.Status, after.ETag, after.Values
+		written = link
+		return nil
+	})
+	return result, written, err
 }
 
 func grantTokenMatches(link *core.Record, token string) bool {

@@ -1135,6 +1135,61 @@ paths:
           description: No grants, or more than 100.
         "429": { $ref: "#/components/responses/RateLimited" }
 
+  /api/grants/write:
+    post:
+      tags: [Peers]
+      summary: Change entries shared at sign-in
+      description: |
+        Changes the value of entries a service received at sign-in and that
+        the person allowed it to change: the keys listed as `write` in
+        `revoked_links`. All values are saved, or none.
+
+        With `etag`, the one of the last read, a change the person made in the
+        meantime is not overwritten: the answer is 412 `grant_changed`, and the
+        service reads again. A grant that is paused or revoked, or not reached
+        with this token, answers with its status and nothing is written. Each
+        change is written to the audit log with the keys, never the values.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, token, values]
+              properties:
+                id: { type: string }
+                token: { type: string }
+                etag: { type: string }
+                values:
+                  type: object
+                  additionalProperties: { type: string }
+      responses:
+        "200":
+          description: The grant as it reads now.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: string }
+                  status:
+                    type: string
+                    enum: [active, paused, revoked, expired, not_found]
+                  values:
+                    type: object
+                    additionalProperties: { type: string }
+                  etag: { type: string }
+                  maxAge: { type: integer }
+                  notModified: { type: boolean }
+        "400":
+          description: No values, too many, or one the entry can't hold.
+        "403":
+          description: "`grant_not_writable`: the person did not allow this service to change that entry."
+        "412":
+          description: "`grant_changed`: the entry was changed since the read `etag` belongs to."
+        "429": { $ref: "#/components/responses/RateLimited" }
+
   /api/grants/events:
     post:
       tags: [Peers]
@@ -3140,8 +3195,9 @@ paths:
 
         With `newId` the next sign-in gets a new `sub`, unrelated to the old one,
         and a new grant id, and the remembered name is forgotten. It can't be
-        undone: calling this again can add a new ID, never take one back. None
-        of this reaches the session the service keeps for itself.
+        undone: calling this again can add a new ID, never take one back. The
+        service never gets a `revoked_family` ID again, unless `family` is set.
+        None of this reaches the session the service keeps for itself.
       security:
         - Session: []
       parameters:
@@ -3156,6 +3212,7 @@ paths:
               type: object
               properties:
                 newId: { type: boolean, description: "Give the service a new `sub` at the next sign-in." }
+                family: { type: boolean, description: "With `newId`: do this for every service that got the same shared ID (`revoked_family`), and replace that ID." }
       responses:
         "200":
           description: "`status` and `newIdOnReturn` as they now stand."
@@ -3676,6 +3733,237 @@ paths:
           content:
             text/html: {}
 
+  /vault:
+    get:
+      tags: [Vault]
+      summary: Read the vault in a browser
+      description: |
+        The signed-in person's own entries in the active workspace, to read, and
+        to give a new value one at a time.
+        It signs in with a passkey on the page, for a web session of 15
+        minutes, and reads through `/api/web/vault`.
+      security: []
+      responses:
+        "200":
+          description: The page.
+          content:
+            text/html: {}
+
+  /api/web/vault:
+    get:
+      tags: [Vault]
+      summary: List the vault for the web page
+      description: |
+        The person's own sections and entries in the active workspace. A hidden
+        entry comes without its value or file name, an end-to-end encrypted one
+        without its value.
+      security:
+        - Session: []
+      responses:
+        "200":
+          description: Sections and entries.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  workspace: { type: string, description: "Its name; empty for an account without one." }
+                  sections:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string }
+                        name: { type: string }
+                        records: { type: array, items: { type: string } }
+                  records:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string }
+                        key: { type: string }
+                        label: { type: string }
+                        type: { type: string }
+                        state: { type: string, enum: [open, hidden, encrypted, gone], description: "`gone`: an alias whose entry was deleted." }
+                        alias: { type: boolean }
+                        hasFile: { type: boolean }
+                        value: { type: string, description: "Open entries only." }
+                        filename: { type: string, description: "Open file entries only." }
+                        size: { type: integer }
+        "401": { $ref: "#/components/responses/AppError" }
+        "403": { $ref: "#/components/responses/AppError" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /api/web/vault/{id}/value:
+    post:
+      tags: [Vault]
+      summary: Show an entry's value on the web page
+      description: |
+        A hidden entry takes a passkey approval with the purpose `reveal` and
+        the entry's id as the ticket. It is good once. Without one the answer
+        is `approval_invalid`.
+      security:
+        - Session: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                approval: { type: string }
+      responses:
+        "200":
+          description: The value.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  value: { type: string }
+        "400": { $ref: "#/components/responses/AppError" }
+        "401": { $ref: "#/components/responses/AppError" }
+        "403": { $ref: "#/components/responses/AppError" }
+        "404": { $ref: "#/components/responses/AppError" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /api/web/vault/{id}/file:
+    post:
+      tags: [Vault]
+      summary: Download an entry's file on the web page
+      description: |
+        As an attachment. A hidden entry takes an approval, as for its value.
+      security:
+        - Session: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                approval: { type: string }
+      responses:
+        "200":
+          description: The file.
+          content:
+            "*/*": {}
+        "400": { $ref: "#/components/responses/AppError" }
+        "401": { $ref: "#/components/responses/AppError" }
+        "403": { $ref: "#/components/responses/AppError" }
+        "404": { $ref: "#/components/responses/AppError" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /api/web/vault/{id}/change:
+    post:
+      tags: [Vault]
+      summary: Change an entry's value on the web page
+      description: |
+        Always takes a passkey approval, with the purpose `change` and the
+        entry's id as the ticket. An alias changes the entry it reads from.
+        Files and encrypted entries are changed in the app.
+      security:
+        - Session: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [approval, value]
+              properties:
+                approval: { type: string }
+                value: { type: string }
+      responses:
+        "200":
+          description: The entry, as in the list.
+          content:
+            application/json:
+              schema: { type: object }
+        "400": { $ref: "#/components/responses/AppError" }
+        "401": { $ref: "#/components/responses/AppError" }
+        "403": { $ref: "#/components/responses/AppError" }
+        "404": { $ref: "#/components/responses/AppError" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /muffin:
+    get:
+      tags: [Vault]
+      summary: Connect the account in Muffin
+      description: |
+        Signs in with a passkey on the page, for a web session, and connects
+        the account through `/api/web/muffin`. Only where the operator turned
+        it on.
+      security: []
+      responses:
+        "200":
+          description: The page.
+          content:
+            text/html: {}
+        "404":
+          description: This server does not work with Muffin.
+          content:
+            text/html: {}
+
+  /api/web/muffin:
+    get:
+      tags: [Vault]
+      summary: Whether the account is connected in Muffin
+      security:
+        - Session: []
+      responses:
+        "200":
+          description: The state.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  connected: { type: boolean }
+        "401": { $ref: "#/components/responses/AppError" }
+        "404": { $ref: "#/components/responses/AppError" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "502": { $ref: "#/components/responses/AppError" }
+    post:
+      tags: [Vault]
+      summary: Get a code for Muffin
+      description: |
+        Sends the account's email address and the server's version to Muffin.
+        The code works once, for ten minutes; a new one replaces it.
+      security:
+        - Session: []
+      responses:
+        "200":
+          description: The code.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: string }
+                  expiresAt: { type: integer, description: "Unix milliseconds." }
+                  link: { type: string, description: "Opens Muffin with the code filled in." }
+        "401": { $ref: "#/components/responses/AppError" }
+        "404": { $ref: "#/components/responses/AppError" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "502": { $ref: "#/components/responses/AppError" }
+    delete:
+      tags: [Vault]
+      summary: Disconnect the account from Muffin
+      security:
+        - Session: []
+      responses:
+        "204": { description: Disconnected. }
+        "401": { $ref: "#/components/responses/AppError" }
+        "404": { $ref: "#/components/responses/AppError" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "502": { $ref: "#/components/responses/AppError" }
+
   /app:
     get:
       tags: [Sign-in]
@@ -3985,6 +4273,10 @@ paths:
               properties:
                 code: { type: string }
                 verifier: { type: string, description: "The PKCE verifier." }
+                session:
+                  type: string
+                  enum: [web]
+                  description: "`web` asks for a web session: 15 minutes, not renewable, and good for `/api/web/` only."
       responses:
         "200":
           description: A session token and the user record.
@@ -4009,8 +4301,9 @@ paths:
                       twoFactorSetupRequired:
                         type: boolean
                         description: "Present and true when the server requires an authenticator app and the account has none yet."
+                      expiresIn: { type: integer, description: "Web sessions only: seconds until it ends." }
         "400":
-          description: "`passkey_grant_invalid`."
+          description: "`passkey_grant_invalid`, or `passkey_request_invalid` for an unknown `session`."
           content:
             application/json:
               schema: { $ref: "#/components/schemas/AppError" }
@@ -4351,6 +4644,8 @@ paths:
           description: |
             JSON. `{"userinfo": {"revoked_links": {"values": ["shipping_address"]}}}`
             asks for vault entries by key, at most 20.
+            `{"id_token": {"revoked_family": {"value": "https://operator.example"}}}`
+            asks for the ID shared by the apps on that operator's list.
         - name: revoked_return
           in: query
           schema: { type: string, enum: [background] }
@@ -4410,6 +4705,11 @@ paths:
                   account: { type: object }
                   scopes: { type: array, items: { type: object } }
                   links: { type: array, items: { type: object } }
+                  write:
+                    type: object
+                    description: 'Only when the service asks to change the entries as well (`"write": true` in `revoked_links`).'
+                    properties:
+                      allowed: { type: boolean, description: Whether the person allowed it the last time. }
                   sections:
                     type: array
                     description: When entries or a name are asked for, the sections of the person's active workspace, each with its record ids.
@@ -4425,6 +4725,16 @@ paths:
                   nameSelected:
                     type: object
                     description: The option to start from, when there is one.
+                  family:
+                    type: object
+                    description: |
+                      Only when the service asks for `revoked_family`, is on that
+                      list and may have the ID: the `origin` that publishes the
+                      list, its `members`, and whether the person agreed last time.
+                    properties:
+                      origin: { type: string }
+                      members: { type: array, items: { type: string } }
+                      shared: { type: boolean }
                   returning:
                     type: object
                     description: |
@@ -4465,8 +4775,8 @@ paths:
               type: object
               required: [purpose, ticket]
               properties:
-                purpose: { type: string, enum: [signin, connect] }
-                ticket: { type: string, description: "For `signin`, the ticket from `/oidc/authorize/app`." }
+                purpose: { type: string, enum: [signin, connect, reveal, change] }
+                ticket: { type: string, description: "For `signin`, the ticket from `/oidc/authorize/app`; for `reveal`, the id of a hidden entry in the web vault; for `change`, the id of the entry to change there." }
       responses:
         "200":
           description: The ceremony.
@@ -4610,12 +4920,18 @@ paths:
                   items: { type: string }
                 links:
                   type: object
-                  description: Requested key → an entry id from the person's active workspace. An entry under another key also gets an alias under the requested key, unless that key is taken or the entry is a file.
+                  description: Requested key → an entry id from the person's active workspace. An entry under another key also gets an alias under the requested key, unless that key is taken or the entry is a file. When the service asked to change entries, `new` makes an entry for it to fill in; until then its value is `-`.
                   additionalProperties: { type: string }
                 created:
                   type: array
                   description: Ids of entries the app saved for this sign-in, filed in the service's section. Must be the person's own and in their active workspace.
                   items: { type: string }
+                write: { type: boolean, description: "Let the service change the shared entries as well. Ignored when it did not ask to." }
+                labels:
+                  type: object
+                  description: "Requested key → what an entry made for the service (`new` in `links`) is called."
+                  additionalProperties: { type: string }
+                family: { type: boolean, description: "Share the ID of the `family` that was offered. Ignored when none was." }
                 name:
                   type: object
                   description: The name this service gets.

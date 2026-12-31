@@ -196,6 +196,31 @@ class _SignInServicePageState extends State<SignInServicePage> {
     );
   }
 
+  Future<void> _renewFamily(SignInService service) async {
+    final store = Stores.signIns;
+    final apps = [
+      for (final s in store.services)
+        if (s.family == service.family) s.host,
+    ];
+    final ok = await showAppDialog(
+      context: context,
+      title: 'Get new IDs for all apps by ${service.familyHost}?',
+      message:
+          'This disconnects ${apps.join(', ')}. The next sign-in appears as a '
+          'new account in each. The previous accounts there cannot be '
+          'recovered.',
+      confirmLabel: 'Get new IDs',
+      confirmIcon: AppIcons.arrowRepeat,
+      cancelLabel: 'Keep',
+      destructive: true,
+    );
+    if (!ok || !mounted) return;
+    await _report(
+      'New IDs could not be issued',
+      await store.renewFamily(service),
+    );
+  }
+
   static const _newIdWarning =
       'The next sign-in appears as a new account. The previous account there '
       'cannot be recovered.';
@@ -213,6 +238,16 @@ class _SignInServicePageState extends State<SignInServicePage> {
     return 'Sessions are ended on $host itself.';
   }
 
+  Widget? _familyButton(SignInService service, bool busy) =>
+      service.family.isEmpty
+      ? null
+      : AppButton(
+          label: 'New IDs for all apps',
+          icon: AppIcons.arrowRepeat,
+          style: AppButtonStyle.danger,
+          onTap: busy ? null : () => _renewFamily(service),
+        );
+
   Widget? _manage(SignInService service) {
     final store = Stores.signIns;
     final busy = store.isChanging;
@@ -227,6 +262,7 @@ class _SignInServicePageState extends State<SignInServicePage> {
             busy: busy,
             onTap: busy ? null : () => _getNewId(service),
           ),
+          ?_familyButton(service, busy),
         ],
       );
     }
@@ -264,6 +300,7 @@ class _SignInServicePageState extends State<SignInServicePage> {
           style: AppButtonStyle.danger,
           onTap: busy ? null : () => _disconnect(service),
         ),
+        ?_familyButton(service, busy),
       ],
     );
   }
@@ -355,6 +392,12 @@ class _SignInServicePageState extends State<SignInServicePage> {
           ),
           children: [
             const AppDetailRow(icon: AppIcons.check, label: 'Account identity'),
+            if (service.family.isNotEmpty)
+              AppDetailRow(
+                icon: AppIcons.check,
+                label: 'Shared ID',
+                value: 'Apps by ${service.familyHost}',
+              ),
             for (final s in service.scopes)
               if (s == 'profile' && service.nameRecord.isNotEmpty)
                 AppListRow(

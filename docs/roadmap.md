@@ -178,7 +178,7 @@ unchanged.
 
 | Claim | Content |
 |---|---|
-| `sub` | An identifier per service: the same person yields a different `sub` at each service, so services cannot match users across each other. |
+| `sub` | An identifier per service: the same person yields a different `sub` at each service, so services cannot match users across each other. The apps of one operator can ask for a shared `revoked_family` ID, which the person may decline. |
 | `name` | The display name, only when the person agrees. |
 | `email`, `email_verified` | Only when agreed. `email_verified` reflects the existing signup confirmation. |
 | `revoked_identity` | The identity fingerprint, when the person agrees to reveal it; it is the same at every service by nature. |

@@ -36,6 +36,10 @@ type oidcAuthRequest struct {
 	scopes []string
 	// The vault keys asked for as revoked_links.
 	linkKeys []string
+	// Whether the service asks to change those entries as well.
+	linkWrite bool
+	// The origin asked for as revoked_family, if any.
+	family string
 }
 
 // oidcTicket is a request opened in the app of the person it is for, not yet
@@ -46,6 +50,8 @@ type oidcTicket struct {
 	// The workspace the request was opened in: each workspace is its own
 	// account at a service, and the decision is for that one.
 	workspace string
+	// The family the person is asked about; empty when none was offered.
+	family string
 }
 
 // oidcCode is a decision waiting for the service to redeem it.
@@ -56,6 +62,7 @@ type oidcCode struct {
 	scopes    []string
 	authTime  time.Time
 	grant     *services.SignInGrant
+	family    string
 	// The sign-in's generation when this was issued: a disconnect moves it.
 	generation int
 }
@@ -66,6 +73,7 @@ type oidcAccess struct {
 	user, workspace, clientID string
 	scopes                    []string
 	grant                     *services.SignInGrant
+	family                    string
 	generation                int
 }
 
@@ -112,7 +120,7 @@ var errSignInPaused = errors.New("sign-in paused")
 //
 //	POST /api/sign-ins/{id}/pause        refuses sign-ins, holds what it reads
 //	POST /api/sign-ins/{id}/resume       undoes that
-//	POST /api/sign-ins/{id}/disconnect   {"newId"?} ends what it can do here
+//	POST /api/sign-ins/{id}/disconnect   {"newId"?, "family"?} ends what it can do here
 //
 // None of them reach the session the service keeps for itself.
 //
@@ -146,7 +154,7 @@ func OIDCRoute(app core.App, root *server.RootKey) {
 				"scopes_supported":                      append([]string{util.OIDCScopeOpenID}, util.OIDCOptionalScopes...),
 				"claims_supported": []string{
 					"sub", "iss", "aud", "exp", "iat", "auth_time", "nonce",
-					"name", "email", "email_verified", util.OIDCScopeIdentity, util.OIDCClaimLinks,
+					"name", "email", "email_verified", util.OIDCScopeIdentity, util.OIDCClaimLinks, util.OIDCClaimFamily,
 				},
 				"claims_parameter_supported":                     true,
 				"request_parameter_supported":                    false,
@@ -221,14 +229,29 @@ func OIDCRoute(app core.App, root *server.RootKey) {
 			}
 			var body struct {
 				NewID bool `json:"newId"`
+				// New IDs in all apps that share one with this service.
+				Family bool `json:"family"`
 			}
 			if err := re.BindBody(&body); err != nil {
 				return appErrorResponse(re, http.StatusBadRequest, &util.Errors.InvalidRequestBody)
 			}
-			if err := services.DisconnectSignIn(app, row, body.NewID); err != nil {
-				return re.InternalServerError("Failed to disconnect the service", err)
+			if !body.Family {
+				if err := services.DisconnectSignIn(app, row, body.NewID); err != nil {
+					return re.InternalServerError("Failed to disconnect the service", err)
+				}
+				return signInChanged(app, re, row, auditSignInDisconnected, map[string]any{"newId": body.NewID})
 			}
-			return signInChanged(app, re, row, auditSignInDisconnected, map[string]any{"newId": body.NewID})
+			family := row.GetString(util.Fields.SignIn.Family)
+			if family == "" || !body.NewID {
+				return appErrorResponse(re, http.StatusBadRequest, &util.Errors.InvalidRequestBody)
+			}
+			if err := services.DisconnectFamily(app, row); err != nil {
+				return re.InternalServerError("Failed to disconnect the services", err)
+			}
+			if row, err = app.FindRecordById(util.Coll.SignIns, row.Id); err != nil {
+				return re.InternalServerError("Failed to read the service", err)
+			}
+			return signInChanged(app, re, row, auditSignInDisconnected, map[string]any{"newId": true, "family": family})
 		})
 
 		return e.Next()
@@ -362,6 +385,8 @@ func checkOIDCRequest(issuer string, q url.Values) (req *oidcAuthRequest, refusa
 		challenge:   challenge,
 		scopes:      optional,
 		linkKeys:    linkKeys,
+		linkWrite:   parseLinkWrite(q.Get("claims")),
+		family:      parseFamilyClaim(q.Get("claims")),
 	}, "", nil
 }
 
@@ -397,6 +422,24 @@ func serveOIDCAuthorize(re *core.RequestEvent, root *server.RootKey) error {
 	})
 }
 
+// parseLinkWrite reads whether a service asks to change the entries as well:
+// {"userinfo": {"revoked_links": {"values": [...], "write": true}}}.
+func parseLinkWrite(raw string) bool {
+	var claims map[string]map[string]json.RawMessage
+	if json.Unmarshal([]byte(raw), &claims) != nil {
+		return false
+	}
+	for _, member := range []string{"userinfo", "id_token"} {
+		var asked struct {
+			Write bool `json:"write"`
+		}
+		if json.Unmarshal(claims[member][util.OIDCClaimLinks], &asked) == nil && asked.Write {
+			return true
+		}
+	}
+	return false
+}
+
 // parseLinkClaims reads the vault keys a service asks for from the claims
 // parameter: {"userinfo": {"revoked_links": {"values": ["email", ...]}}}. The
 // id_token member is read too, for clients that put every claim there; the
@@ -430,6 +473,28 @@ func parseLinkClaims(raw string) ([]string, error) {
 		return nil, errors.New("revoked_links asks for too many keys.")
 	}
 	return keys, nil
+}
+
+// parseFamilyClaim reads the family a service asks for from the claims
+// parameter: {"id_token": {"revoked_family": {"value": "https://…"}}}. Anything
+// else is no family: the sign-in works without one.
+func parseFamilyClaim(raw string) string {
+	var claims map[string]map[string]json.RawMessage
+	if json.Unmarshal([]byte(raw), &claims) != nil {
+		return ""
+	}
+	for _, member := range []string{"id_token", "userinfo"} {
+		var asked struct {
+			Value string `json:"value"`
+		}
+		if json.Unmarshal(claims[member][util.OIDCClaimFamily], &asked) != nil {
+			continue
+		}
+		if family, ok := util.NormalizeOrigin(asked.Value); ok {
+			return family
+		}
+	}
+	return ""
 }
 
 // oidcRedirect adds params to a redirect address, keeping its own query.
@@ -492,7 +557,12 @@ func oidcAppRequest(app core.App, re *core.RequestEvent, root *server.RootKey) e
 		return re.JSON(http.StatusOK, map[string]any{"redirect": oidcDeclined(req), "paused": row.Id})
 	}
 
-	ticket := oidcTickets.put(&oidcTicket{req: *req, user: user.Id, workspace: workspace}, util.OIDCRequestTTL)
+	family := services.FamilyOffer(re.Request.Context(), row, req.family, req.clientID)
+	opened := &oidcTicket{req: *req, user: user.Id, workspace: workspace}
+	if family != nil {
+		opened.family = req.family
+	}
+	ticket := oidcTickets.put(opened, util.OIDCRequestTTL)
 
 	// What each scope would give away, shown before the person agrees to it.
 	preview := services.OIDCClaims(app, user, workspace, req.clientID, nil, util.OIDCOptionalScopes)
@@ -532,6 +602,13 @@ func oidcAppRequest(app core.App, re *core.RequestEvent, root *server.RootKey) e
 		"scopes":  scopes,
 		"links":   linkOptions(app, user, req.linkKeys, host, shared),
 		"signers": signingIdentities(app, user),
+	}
+	if req.linkWrite && len(req.linkKeys) > 0 {
+		// Whether the person allowed it the last time.
+		answer["write"] = map[string]any{"allowed": back != nil && services.SignInWrites(app, user.Id, workspace, req.clientID)}
+	}
+	if family != nil {
+		answer["family"] = family
 	}
 	if back != nil {
 		answer["returning"] = back.json()
@@ -806,7 +883,15 @@ func oidcConsent(app core.App, re *core.RequestEvent) error {
 		// browser in place of the identity signature (BROWSER.md §4.5).
 		Approval string `json:"approval"`
 
+		// Whether the service may change the entries shared, and what an entry
+		// made for it is called.
+		Write  bool              `json:"write"`
+		Labels map[string]string `json:"labels"`
+
 		Name *services.SignInNameChoice `json:"name"`
+
+		// Whether to share the ID of the family that was offered.
+		Family bool `json:"family"`
 
 		// Entries the app saved for this sign-in, to be filed under the service.
 		Created []string `json:"created"`
@@ -853,9 +938,16 @@ func oidcConsent(app core.App, re *core.RequestEvent) error {
 		return appErrorResponse(re, http.StatusBadRequest, &util.Errors.OIDCRequestInvalid)
 	}
 	choices := map[string]string{}
+	var write []string
 	for _, key := range req.linkKeys {
-		if id := body.Links[key]; id != "" {
-			choices[key] = id
+		id := body.Links[key]
+		if id == "" {
+			continue
+		}
+		choices[key] = id
+		// An entry left for the service to fill is one it may write.
+		if req.linkWrite && (body.Write || id == services.NewSignInEntry) {
+			write = append(write, key)
 		}
 	}
 
@@ -892,29 +984,45 @@ func oidcConsent(app core.App, re *core.RequestEvent) error {
 	// row that lets the person find it afterwards.
 	var grant *services.SignInGrant
 	var signIn *core.Record
+	family := ""
 	err := app.RunInTransaction(func(tx core.App) error {
 		// Inside the transaction, or a pause landing now would be overwritten
 		// by the active status this approval writes.
-		if row := services.FindSignIn(tx, t.user, t.workspace, req.clientID); row != nil && services.SignInStatus(row) == util.StatusPaused {
+		row := services.FindSignIn(tx, t.user, t.workspace, req.clientID)
+		if row != nil && services.SignInStatus(row) == util.StatusPaused {
 			return errSignInPaused
+		}
+		if body.Family && t.family != "" && services.FamilyOpen(row, t.family) {
+			family = t.family
 		}
 		linkID := ""
 		filed := slices.Clone(body.Created)
+		for _, key := range write {
+			if choices[key] != services.NewSignInEntry {
+				continue
+			}
+			id, err := services.CreateSignInEntry(tx, re.Auth, key, body.Labels[key])
+			if err != nil {
+				return err
+			}
+			choices[key] = id
+			filed = append(filed, id)
+		}
 		if len(choices) > 0 {
 			token, err := util.GenerateToken(32)
 			if err != nil {
 				return err
 			}
-			link, err := services.SaveSignInGrant(tx, re.Auth, req.clientID, choices, token)
+			link, err := services.SaveSignInGrant(tx, re.Auth, req.clientID, choices, write, token)
 			if err != nil {
 				return err
 			}
-			grant = &services.SignInGrant{ID: link.Id, Token: token, Keys: keys}
+			grant = &services.SignInGrant{ID: link.Id, Token: token, Keys: keys, Write: write}
 			linkID = link.Id
 			// Only keys the service asked for: a name shared under the key "name"
 			// was picked for this one service, and must not become every service's.
 			for _, key := range req.linkKeys {
-				if id := body.Links[key]; id != "" {
+				if id := choices[key]; id != "" {
 					alias, err := services.SaveSignInAlias(tx, re.Auth, key, id)
 					if err != nil {
 						return err
@@ -937,6 +1045,7 @@ func oidcConsent(app core.App, re *core.RequestEvent) error {
 		var err error
 		signIn, err = services.RecordSignIn(tx, t.user, t.workspace, req.clientID, services.SignInApproval{
 			Scopes: granted, LinkID: linkID, NameAsked: nameAsked, Name: name,
+			FamilyAsked: t.family != "", Family: family,
 		})
 		return err
 	})
@@ -955,7 +1064,7 @@ func oidcConsent(app core.App, re *core.RequestEvent) error {
 		action:     auditSignInApproved,
 		collection: util.Coll.SignIns,
 		recordID:   signIn.Id,
-		fields:     map[string]any{"clientId": req.clientID, "scopes": granted, "keys": keys},
+		fields:     map[string]any{"clientId": req.clientID, "scopes": granted, "keys": keys, "write": write, "family": family},
 	})
 
 	code := oidcCodes.put(&oidcCode{
@@ -965,6 +1074,7 @@ func oidcConsent(app core.App, re *core.RequestEvent) error {
 		scopes:    granted,
 		authTime:  time.Now(),
 		grant:     grant,
+		family:    family,
 
 		generation: signIn.GetInt(util.Fields.SignIn.Generation),
 	}, util.OIDCCodeTTL)
@@ -1053,6 +1163,9 @@ func oidcToken(app core.App, re *core.RequestEvent, root *server.RootKey) error 
 
 	now := time.Now()
 	claims := services.OIDCClaims(app, user, c.workspace, c.req.clientID, keys.SubjectSecret(), c.scopes)
+	if c.family != "" {
+		claims[util.OIDCClaimFamily] = services.FamilyClaim(app, c.user, c.workspace, c.family, keys.SubjectSecret())
+	}
 	claims["iss"] = c.req.issuer
 	claims["aud"] = c.req.clientID
 	claims["iat"] = now.Unix()
@@ -1075,6 +1188,7 @@ func oidcToken(app core.App, re *core.RequestEvent, root *server.RootKey) error 
 		clientID:  c.req.clientID,
 		scopes:    c.scopes,
 		grant:     c.grant,
+		family:    c.family,
 
 		generation: c.generation,
 	}, util.OIDCAccessTokenTTL)
@@ -1116,6 +1230,9 @@ func oidcUserinfo(app core.App, re *core.RequestEvent, root *server.RootKey) err
 		return oauthError(re, http.StatusInternalServerError, "server_error", "The issuer keys are unavailable.")
 	}
 	claims := services.OIDCClaims(app, user, a.workspace, a.clientID, keys.SubjectSecret(), a.scopes)
+	if a.family != "" {
+		claims[util.OIDCClaimFamily] = services.FamilyClaim(app, a.user, a.workspace, a.family, keys.SubjectSecret())
+	}
 	if a.grant != nil {
 		claims[util.OIDCClaimLinks] = map[string]any{
 			"endpoint": a.issuer + "/api/grants/resolve",
