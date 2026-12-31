@@ -4,8 +4,7 @@ A tool proposes a share to the owner of a vault and, once it has been
 connected, can see what became of that share. The vault itself is read only
 if the owner allows it, the owner's credentials are never held, and nothing is stored on the owner's
 server for the tool. The user-facing side is described in
-[Tools & link proposals](../guide/tools.md);
-[Notfallkarte](../guide/notfallkarte.md) is a complete tool built this way.
+[Tools & link proposals](../guide/tools.md).
 
 The whole process has three parts, and a tool may stop after any of them:
 
@@ -352,7 +351,7 @@ lists what became of its links. It works from any https origin (or from
 </script>
 ```
 
-Left out here, and covered by Notfallkarte: polling with a check code,
+Left out here: polling with a check code,
 admitting a second browser into an existing connection, revoking, and the
 case of an unreachable server.
 

@@ -15,9 +15,6 @@ wants the data sends a form, and the owner fills it in.
 | Where the data ends up | In the requester's workspace, with that request's responses | In a share in the owner's workspace, under **Shares** |
 | What the other side keeps | The responses: typed, or linked to the responder's vault so they can be revoked | At most the link, and only once it is handed over |
 
-[Notfallkarte](notfallkarte.md) is a complete example: a web page that
-turns a proposal into a wallet-sized emergency card.
-
 Tools built on Revoked are listed in [Works with Revoked](works-with.md), a
 tab in the app. A listed tool's address carries a **Listed** chip on its
 proposals, and a request beyond its listing is pointed out.

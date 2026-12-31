@@ -56,7 +56,6 @@ nav = [
     { "Features" = "guide/features.md" },
     { "Passkeys" = "guide/passkeys.md" },
     { "End-to-end encryption" = "guide/encryption.md" },
-    { "Example: Notfallkarte" = "guide/notfallkarte.md" },
   ] },
   { "Developer API" = [
     "api/index.md",
