@@ -51,6 +51,14 @@ class SignInConsent {
   /// null on a first sign-in, and when coming back under a new ID.
   final SignInReturning? returning;
 
+  /// The apps that could share an ID for this person; null when the service
+  /// asks for none or may not have it.
+  final SignInFamily? family;
+
+  /// Whether the person let the service change the entries last time; null
+  /// when it only asks to read them.
+  final bool? writeAllowed;
+
   const SignInConsent({
     required this.ticket,
     required this.client,
@@ -64,6 +72,8 @@ class SignInConsent {
     this.disconnectedAt,
     this.newId = false,
     this.returning,
+    this.family,
+    this.writeAllowed,
   });
 
   factory SignInConsent.fromJson(Map<String, dynamic> json) {
@@ -104,6 +114,14 @@ class SignInConsent {
       disconnectedAt: disconnected?['at'] as String?,
       newId: disconnected?['newId'] as bool? ?? false,
       returning: returning == null ? null : SignInReturning.fromJson(returning),
+      family: switch (json['family']) {
+        final Map<String, dynamic> f => SignInFamily.fromJson(f),
+        _ => null,
+      },
+      writeAllowed: switch (json['write']) {
+        final Map<String, dynamic> w => w['allowed'] as bool? ?? false,
+        _ => null,
+      },
     );
   }
 
@@ -114,6 +132,38 @@ class SignInConsent {
 
   /// The service's host, for showing who is asking.
   String get clientHost => Uri.tryParse(client)?.host ?? client;
+}
+
+/// The apps of one operator, which may be given one ID for a person so that
+/// they can tell it is the same account.
+class SignInFamily {
+  /// The origin that publishes the list.
+  final String origin;
+  final List<String> members;
+
+  /// Whether the person agreed the last time.
+  final bool shared;
+
+  const SignInFamily({
+    required this.origin,
+    this.members = const [],
+    this.shared = false,
+  });
+
+  factory SignInFamily.fromJson(Map<String, dynamic> json) => SignInFamily(
+    origin: json['origin'] as String? ?? '',
+    members: [
+      for (final m in json['members'] as List<dynamic>? ?? const [])
+        m as String,
+    ],
+    shared: json['shared'] as bool? ?? false,
+  );
+
+  String get host => Uri.tryParse(origin)?.authority ?? origin;
+
+  List<String> get hosts => [
+    for (final m in members) Uri.tryParse(m)?.authority ?? m,
+  ];
 }
 
 /// What a service already has from someone signing in to it again: when they

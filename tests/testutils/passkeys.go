@@ -189,6 +189,20 @@ func (d *PasskeyDevice) SignInAnswer(challenge string) (*SignInFinish, error) {
 
 // Exchange redeems a one-time code the way the app does.
 func (d *PasskeyDevice) Exchange(code, verifier string) (*PasskeySession, error) {
+	return d.exchange(map[string]any{"code": code, "verifier": verifier})
+}
+
+// SignInWeb signs in the way the web vault does, for a web session.
+func (d *PasskeyDevice) SignInWeb() (*PasskeySession, error) {
+	verifier, challenge := pkcePair()
+	code, err := d.SignInCode(challenge)
+	if err != nil {
+		return nil, err
+	}
+	return d.exchange(map[string]any{"code": code, "verifier": verifier, "session": "web"})
+}
+
+func (d *PasskeyDevice) exchange(body map[string]any) (*PasskeySession, error) {
 	var auth struct {
 		Token  string `json:"token"`
 		Record struct {
@@ -198,7 +212,7 @@ func (d *PasskeyDevice) Exchange(code, verifier string) (*PasskeySession, error)
 			Created bool `json:"created"`
 		} `json:"meta"`
 	}
-	if err := d.Post("/api/passkeys/token", map[string]any{"code": code, "verifier": verifier}, &auth); err != nil {
+	if err := d.Post("/api/passkeys/token", body, &auth); err != nil {
 		return nil, err
 	}
 	return &PasskeySession{UserID: auth.Record.Id, Token: auth.Token, Created: auth.Meta.Created}, nil

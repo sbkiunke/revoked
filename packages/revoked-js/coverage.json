@@ -90,6 +90,9 @@
       "excluded": "server-to-server, signed by the sender's root key"
     },
     "POST /api/grants/resolve": "client:grants.resolve",
+    "POST /api/grants/write": {
+      "excluded": "not in the SDK yet; docs/api/sign-in.md has the request"
+    },
     "GET /api/groups": "client:groups.list",
     "POST /api/groups": "client:groups.create",
     "DELETE /api/groups/{id}": "client:groups.delete",
@@ -272,6 +275,33 @@
     },
     "GET /answers": {
       "excluded": "HTML page; managing answers in a browser, through the links and records collections"
+    },
+    "GET /vault": {
+      "excluded": "HTML page; reading the vault in a browser"
+    },
+    "GET /api/web/vault": {
+      "excluded": "for the /vault page, on its web session; integrations read /api/vault"
+    },
+    "POST /api/web/vault/{id}/value": {
+      "excluded": "for the /vault page, on its web session"
+    },
+    "POST /api/web/vault/{id}/file": {
+      "excluded": "for the /vault page, on its web session"
+    },
+    "POST /api/web/vault/{id}/change": {
+      "excluded": "for the /vault page, on its web session"
+    },
+    "GET /muffin": {
+      "excluded": "HTML page; connecting the account in Muffin"
+    },
+    "GET /api/web/muffin": {
+      "excluded": "for the /muffin page, on its web session"
+    },
+    "POST /api/web/muffin": {
+      "excluded": "for the /muffin page, on its web session"
+    },
+    "DELETE /api/web/muffin": {
+      "excluded": "for the /muffin page, on its web session"
     },
     "GET /s/{slug}": "client:public.links.export"
   }

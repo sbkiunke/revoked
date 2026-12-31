@@ -32,6 +32,10 @@ class SignInService {
   /// Whether the service gets a new ID the next time this person signs in.
   final bool newIdOnReturn;
 
+  /// The origin whose apps share an ID for this person, when this service was
+  /// given it; empty otherwise.
+  final String family;
+
   const SignInService({
     required this.id,
     required this.clientId,
@@ -44,6 +48,7 @@ class SignInService {
     this.status = 'active',
     this.disconnectedAt,
     this.newIdOnReturn = false,
+    this.family = '',
   });
 
   bool get isPaused => status == 'paused';
@@ -56,6 +61,8 @@ class SignInService {
     if (uri == null || uri.host.isEmpty) return clientId;
     return uri.hasPort ? '${uri.host}:${uri.port}' : uri.host;
   }
+
+  String get familyHost => Uri.tryParse(family)?.authority ?? family;
 
   factory SignInService.fromJson(Map<String, dynamic> json) {
     String? date(String key) {
@@ -81,6 +88,7 @@ class SignInService {
       status: date('status') ?? 'active',
       disconnectedAt: date('disconnectedAt'),
       newIdOnReturn: json['newIdOnReturn'] as bool? ?? false,
+      family: json['family'] as String? ?? '',
     );
   }
 }

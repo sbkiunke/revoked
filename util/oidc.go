@@ -22,6 +22,11 @@ const (
 	// vault keys a service asks for. It is answered with grants, never values.
 	OIDCClaimLinks = "revoked_links"
 
+	// OIDCClaimFamily is requested through the claims parameter, naming the
+	// origin that lists the service among its operator's apps. It is answered
+	// with an ID that is the same in all of them, if the person agrees.
+	OIDCClaimFamily = "revoked_family"
+
 	// OIDCMaxLinkKeys bounds how many vault keys one sign-in may ask for.
 	OIDCMaxLinkKeys = 20
 )
@@ -84,6 +89,18 @@ func PairwiseSubject(secret []byte, userID, workspaceID, clientID string, versio
 	if version > 0 {
 		mac.Write([]byte{0})
 		mac.Write([]byte(strconv.Itoa(version)))
+	}
+	return base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
+}
+
+// FamilySubject derives the ID a person has in all apps of one family, from
+// one workspace. The prefix is no client's origin, so it never equals a
+// PairwiseSubject.
+func FamilySubject(secret []byte, userID, workspaceID, family string, version int) string {
+	mac := hmac.New(sha256.New, secret)
+	for _, part := range []string{"revoked-family", family, userID, workspaceID, strconv.Itoa(version)} {
+		mac.Write([]byte(part))
+		mac.Write([]byte{0})
 	}
 	return base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
 }

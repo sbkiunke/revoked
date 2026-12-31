@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -22,6 +23,8 @@ type SignInGrant struct {
 	ID    string   `json:"id"`
 	Token string   `json:"token"`
 	Keys  []string `json:"keys"`
+	// The keys whose entries the service may change.
+	Write []string `json:"write,omitempty"`
 }
 
 // PrimaryIdentity returns a person's active primary identity, if they have one.
@@ -73,8 +76,9 @@ func OIDCClaims(app core.App, user *core.Record, workspace, clientID string, sec
 // SaveSignInGrant gives a service a grant over the entries its user chose at
 // sign-in: one link per person and service, updated on every sign-in that
 // shares something, with a fresh token each time. choices maps the key the
-// service asked for to the person's entry; every entry must be theirs.
-func SaveSignInGrant(app core.App, user *core.Record, clientID string, choices map[string]string, token string) (*core.Record, error) {
+// service asked for to the person's entry; every entry must be theirs. write
+// lists the keys whose entries the service may change.
+func SaveSignInGrant(app core.App, user *core.Record, clientID string, choices map[string]string, write []string, token string) (*core.Record, error) {
 	workspace := user.GetString(util.Fields.User.ActiveWorkspace)
 	grants := map[string]string{}
 	var records []string
@@ -122,11 +126,59 @@ func SaveSignInGrant(app core.App, user *core.Record, clientID string, choices m
 	link.Set(f.Status, util.StatusActive)
 	link.Set(f.Records, records)
 	link.Set(f.Grants, grants)
+	link.Set(f.WriteKeys, write)
 	link.Set(f.GrantTokenHash, util.HashToken(token))
 	if err := app.Save(link); err != nil {
 		return nil, err
 	}
 	return link, nil
+}
+
+// NewSignInEntry is what the consent screen sends in place of an entry's id
+// when the person has none yet and leaves filling one to the service.
+const NewSignInEntry = "new"
+
+// emptySignInEntry stands in for a value until the service fills it in: an
+// entry can't be blank.
+const emptySignInEntry = "-"
+
+// CreateSignInEntry makes an entry for a service to fill, under the key
+// it asked for or the next free one. A key already in use keeps its value,
+// because other links may read it.
+func CreateSignInEntry(app core.App, user *core.Record, key, label string) (string, error) {
+	f := util.Fields.Record
+	col, err := app.FindCollectionByNameOrId(util.Coll.Records)
+	if err != nil {
+		return "", err
+	}
+	workspace := user.GetString(util.Fields.User.ActiveWorkspace)
+	free := key
+	for n := 2; ; n++ {
+		taken, _ := app.FindFirstRecordByFilter(util.Coll.Records,
+			f.Key+" = {:k} && "+f.User+" = {:u} && "+f.Workspace+" = {:w}",
+			dbx.Params{"k": free, "u": user.Id, "w": workspace})
+		if taken == nil {
+			break
+		}
+		free = key + "_" + strconv.Itoa(n)
+	}
+	if runes := []rune(strings.TrimSpace(label)); len(runes) == 0 {
+		label = key
+	} else {
+		label = string(runes[:min(len(runes), 100)])
+	}
+	rec := core.NewRecord(col)
+	rec.Set(f.Key, free)
+	rec.Set(f.Label, label)
+	rec.Set(f.Type, util.TypeText)
+	rec.Set(f.Format, util.FormatDefault)
+	rec.Set(f.Value, emptySignInEntry)
+	rec.Set(f.User, user.Id)
+	rec.Set(f.Workspace, workspace)
+	if err := app.Save(rec); err != nil {
+		return "", err
+	}
+	return rec.Id, nil
 }
 
 // SaveSignInAlias files the entry chosen for key under that key in the person's
@@ -195,6 +247,17 @@ func SignInShared(app core.App, userID, workspace, clientID string) map[string]s
 	}
 	_ = link.UnmarshalJSONField(util.Fields.Link.Grants, &grants)
 	return grants
+}
+
+// SignInWrites says whether a service may change entries it reads now.
+func SignInWrites(app core.App, userID, workspace, clientID string) bool {
+	link := signInLink(app, userID, workspace, clientID)
+	if link == nil {
+		return false
+	}
+	var keys []string
+	_ = link.UnmarshalJSONField(util.Fields.Link.WriteKeys, &keys)
+	return len(keys) > 0
 }
 
 var signInSectionKeyInvalid = regexp.MustCompile(`[^a-z0-9_]`)
@@ -438,6 +501,9 @@ type SignInApproval struct {
 	LinkID    string
 	NameAsked bool
 	Name      *SignInNameChoice
+	// FamilyAsked says the family was offered, so that no Family means no.
+	FamilyAsked bool
+	Family      string
 }
 
 // RecordSignIn notes an approved sign-in: one row per person, workspace and
@@ -480,6 +546,13 @@ func RecordSignIn(app core.App, userID, workspace, clientID string, approval Sig
 			row.Set(f.NameRecord, n.ID)
 		} else if n != nil {
 			row.Set(f.NameIdentity, n.ID)
+		}
+	}
+	if approval.FamilyAsked {
+		row.Set(f.FamilyShared, approval.Family != "")
+		// Kept after a later no: the service still knows the ID.
+		if approval.Family != "" {
+			row.Set(f.Family, approval.Family)
 		}
 	}
 	if err := app.Save(row); err != nil {

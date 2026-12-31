@@ -96,6 +96,14 @@ var STRINGS = {
     'si.noName': 'No name',
     'si.entries': 'Vault entries', 'si.entry': 'Vault entry',
     'si.notShared': 'Not shared',
+    'si.newEntry': function (h) { return 'New entry, filled in by ' + h; },
+    'si.write': 'Changes in both directions',
+    'si.writeNote': function (h) { return h + ' may also change the entries shared above.'; },
+    'key.opening_hours': 'Opening hours', 'key.phone': 'Phone number', 'key.full_name': 'Full name',
+    'key.street': 'Street and number', 'key.postal_code': 'Postal code', 'key.city': 'Town',
+    'si.familyTitle': 'Shared ID', 'si.family': function (n) { return 'Recognised across apps by ' + n; },
+    'si.familyNote': 'These apps can tell that this is the same account. Signing in works without it.',
+    'si.familyApps': function (n) { return n === 1 ? '1 app' : n + ' apps'; },
     'si.allow': 'Allow', 'si.decline': 'Decline',
     'si.approveNote': 'Allowing asks for the passkey again.',
     'si.as': function (e) { return 'As ' + e; }, 'si.lastOn': function (d) { return 'Last signed in ' + d; },
@@ -141,6 +149,26 @@ var STRINGS = {
     'pin.changed': function (d) { return 'The server key of ' + d + ' differs from the one this browser remembered. The server may have been replaced.'; },
     'pin.trust': 'Trust in this browser', 'pin.untrust': 'Stop trusting',
 
+    'auth.title.vault': 'Sign in or create an account',
+    'v.title': 'My data', 'v.lead': 'The entries stored in this account.',
+    'v.in': function (n) { return 'Workspace: ' + n; },
+    'v.none': 'No entries', 'v.noneLead': 'Entries can be added in the Revoked app.',
+    'v.other': 'Not in a section', 'v.empty': 'No entries in this section',
+    'v.hidden': 'Hidden', 'v.show': 'Show', 'v.hide': 'Hide',
+    'v.encrypted': 'Encrypted. Opens in the Revoked app only.',
+    'v.gone': 'No longer in the vault', 'v.noValue': 'No value',
+    'v.change': 'Change', 'v.save': 'Save', 'v.cancel': 'Cancel', 'v.needValue': 'Please enter a value.',
+    'v.download': 'Download', 'v.yes': 'Yes', 'v.no': 'No',
+    'v.locked': 'Locked', 'v.lockedLead': 'The page locks 15 minutes after signing in.',
+    'v.unlock': 'Sign in again', 'v.getApp': 'To the Revoked app',
+    'auth.title.muffin': 'Sign in or create an account',
+    'm.title': 'Connect to Muffin', 'm.lead': 'Muffin shows the apps of kiunke.dev in one place and takes bug reports and wishes.',
+    'm.gives': 'Muffin is sent', 'm.givesWhat': 'Email address, version of this server',
+    'm.never': 'Muffin is not sent', 'm.neverWhat': 'Entries and shares',
+    'm.connect': 'Connect to Muffin', 'm.code': 'Code, valid for 10 minutes',
+    'm.codeLead': 'The connection is confirmed in Muffin. If Muffin is open on another device, enter the code there.',
+    'm.go': 'Continue in Muffin', 'm.connected': 'Connected to Muffin', 'm.connectedLead': 'This account is shown in Muffin.',
+    'm.off': 'Disconnect', 'm.offAsk': 'Disconnect this account from Muffin?', 'm.retry': 'Try again',
     'ans.title': 'Answers',
     'ans.lead': 'Answers this account gave to requests.',
     'ans.none': 'No answers',
@@ -235,6 +263,14 @@ var STRINGS = {
     'si.noName': 'Kein Name',
     'si.entries': 'Tresor-Einträge', 'si.entry': 'Tresor-Eintrag',
     'si.notShared': 'Nicht geteilt',
+    'si.newEntry': function (h) { return 'Neuer Eintrag, ausgefüllt von ' + h; },
+    'si.write': 'Änderungen in beide Richtungen',
+    'si.writeNote': function (h) { return h + ' darf die oben geteilten Einträge auch ändern.'; },
+    'key.opening_hours': 'Öffnungszeiten', 'key.phone': 'Telefonnummer', 'key.full_name': 'Vollständiger Name',
+    'key.street': 'Straße und Hausnummer', 'key.postal_code': 'Postleitzahl', 'key.city': 'Ort',
+    'si.familyTitle': 'Gemeinsame ID', 'si.family': function (n) { return 'In den Apps von ' + n + ' wiedererkannt werden'; },
+    'si.familyNote': 'Diese Apps können erkennen, dass es dasselbe Konto ist. Die Anmeldung funktioniert auch ohne.',
+    'si.familyApps': function (n) { return n === 1 ? '1 App' : n + ' Apps'; },
     'si.allow': 'Erlauben', 'si.decline': 'Ablehnen',
     'si.approveNote': 'Beim Erlauben wird der Passkey erneut abgefragt.',
     'si.as': function (e) { return 'Als ' + e; }, 'si.lastOn': function (d) { return 'Zuletzt angemeldet am ' + d; },
@@ -283,6 +319,28 @@ var STRINGS = {
     'pin.changed': function (d) { return 'Der Serverschlüssel von ' + d + ' weicht von dem ab, den dieser Browser gespeichert hat. Der Server wurde möglicherweise ersetzt.'; },
     'pin.trust': 'In diesem Browser vertrauen', 'pin.untrust': 'Nicht mehr vertrauen',
 
+    'auth.title.vault': 'Anmelden oder Konto erstellen',
+    'v.title': 'Meine Daten', 'v.lead': 'Die in diesem Konto gespeicherten Einträge.',
+    'v.in': function (n) { return 'Arbeitsbereich: ' + n; },
+    'v.none': 'Keine Einträge', 'v.noneLead': 'Einträge können in der Revoked-App hinzugefügt werden.',
+    'v.other': 'In keinem Bereich', 'v.empty': 'Keine Einträge in diesem Bereich',
+    'v.hidden': 'Verborgen', 'v.show': 'Anzeigen', 'v.hide': 'Verbergen',
+    'v.encrypted': 'Verschlüsselt. Nur in der Revoked-App lesbar.',
+    'v.gone': 'Nicht mehr im Tresor', 'v.noValue': 'Kein Wert',
+    'v.change': 'Ändern', 'v.save': 'Speichern', 'v.cancel': 'Abbrechen', 'v.needValue': 'Bitte einen Wert eingeben.',
+    'v.download': 'Herunterladen', 'v.yes': 'Ja', 'v.no': 'Nein',
+    'v.locked': 'Gesperrt', 'v.lockedLead': 'Die Seite wird 15 Minuten nach der Anmeldung gesperrt.',
+    'v.unlock': 'Erneut anmelden', 'v.getApp': 'Zur Revoked-App',
+    'auth.title.muffin': 'Anmelden oder Konto erstellen',
+    'm.title': 'Mit Muffin verbinden', 'm.lead': 'Muffin zeigt die Apps von kiunke.dev an einem Ort und nimmt Fehlermeldungen und Wünsche entgegen.',
+    'm.gives': 'An Muffin übertragen', 'm.givesWhat': 'E-Mail-Adresse, Version dieses Servers',
+    'm.never': 'Nicht übertragen', 'm.neverWhat': 'Einträge und Freigaben',
+    'm.connect': 'Mit Muffin verbinden', 'm.code': 'Code, 10 Minuten gültig',
+    'm.codeLead': 'Die Verbindung wird in Muffin bestätigt. Ist Muffin auf einem anderen Gerät geöffnet, kann der Code dort eingegeben werden.',
+    'm.go': 'Weiter in Muffin', 'm.connected': 'Mit Muffin verbunden', 'm.connectedLead': 'Dieses Konto wird in Muffin angezeigt.',
+    'm.off': 'Trennen', 'm.offAsk': 'Dieses Konto von Muffin trennen?', 'm.retry': 'Erneut versuchen',
+    'server.muffin_unreachable': 'Muffin antwortet nicht. Bitte später erneut versuchen.',
+    'server.web_session_limited': 'Diese Anmeldung gilt nur für die Seiten im Browser. Hierfür wird die Revoked-App benötigt.',
     'ans.title': 'Antworten',
     'ans.lead': 'Antworten dieses Kontos auf Anfragen.',
     'ans.none': 'Keine Antworten',
@@ -663,7 +721,10 @@ function startSignIn(leadKey, onSignedIn, wantIdentity) {
   async function redeem(code, verifier) {
     var answer;
     try {
-      answer = await call('/api/passkeys/token', { code: code, verifier: verifier });
+      var ask = { code: code, verifier: verifier };
+      // These run on a short session that reaches nothing but such pages.
+      if (server.page === 'vault' || server.page === 'muffin') ask.session = 'web';
+      answer = await call('/api/passkeys/token', ask);
     } catch (e) {
       if (e && e.code === 'two_factor_required' && e.data && e.data.challenge) {
         totpChallenge = e.data.challenge;
@@ -686,7 +747,7 @@ function startSignIn(leadKey, onSignedIn, wantIdentity) {
       return;
     }
     finished = true;
-    session = { token: answer.token, user: answer.record };
+    session = { token: answer.token, user: answer.record, expiresIn: (answer.meta && answer.meta.expiresIn) || 0 };
     redrawAuth = function () {};
     show($('auth'), false);
     show($('app-way'), false);

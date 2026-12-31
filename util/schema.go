@@ -85,6 +85,9 @@ type collectionSchema struct {
 	// SignIns are the services a person approved a sign-in at, so they can
 	// find them again.
 	SignIns string
+	// SignInFamilies count how often a person had the ID replaced that the
+	// apps of one operator share.
+	SignInFamilies string
 	// Contacts are the counterparties a workspace sends to and asks from. A
 	// contact names a route, never an identity relation: a peer's key material
 	// is held as its own fingerprint and domain, proven by the peer check,
@@ -206,7 +209,7 @@ type linkFields struct {
 	Password, ExpiresAt, MaxViews, ViewCount, Identity, RequireHandshake,
 	Request, Grants, Data, SenderName, Identifier, Watermark, WatermarkText,
 	Purpose, Connection, Ref, HandedOver, ProposedBy, HeldPaused,
-	RemoteDomain, RemoteRequest, GrantTokenHash, SignInClient, Created, Updated string
+	RemoteDomain, RemoteRequest, GrantTokenHash, SignInClient, WriteKeys, Created, Updated string
 	// SealedKeyWraps holds the link's key, which otherwise exists only in its
 	// address, for the devices that may show that address again:
 	// {scope: {epoch, wrap}}. Written through /api/sealed/links only.
@@ -233,6 +236,9 @@ type userFields struct {
 	// TotpLastStep is the time step of the last code accepted, so no code
 	// works twice.
 	TotpSecret, TotpPending, TotpEnabledAt, TotpLastStep string
+	// MuffinAskedAt is when the account last asked for a code for Muffin;
+	// empty while Muffin has not heard of it. Hidden.
+	MuffinAskedAt string
 }
 
 type memberFields struct {
@@ -406,7 +412,12 @@ type webhookAttemptFields struct {
 
 type signInFields struct {
 	User, Workspace, ClientId, Scopes, Link, NameRecord, NameIdentity, LastSignInAt,
-	Status, Generation, SubjectVersion, DisconnectedAt, NewIdOnReturn, Created, Updated string
+	Status, Generation, SubjectVersion, DisconnectedAt, NewIdOnReturn,
+	Family, FamilyShared, FamilyWithheld, Created, Updated string
+}
+
+type signInFamilyFields struct {
+	User, Workspace, Family, Version string
 }
 
 // Coll holds the collection (table) names used across the backend.
@@ -445,6 +456,7 @@ var Coll = collectionSchema{
 	AttestationChecks:   "attestationChecks",
 	AttestationShares:   "attestationShares",
 	SignIns:             "signIns",
+	SignInFamilies:      "signInFamilies",
 	Contacts:            "contacts",
 	ContactDeliveries:   "contactDeliveries",
 	ContactBlocks:       "contactBlocks",
@@ -504,6 +516,7 @@ var Fields = struct {
 	AttestationCheck   attestationCheckFields
 	AttestationShare   attestationShareFields
 	SignIn             signInFields
+	SignInFamily       signInFamilyFields
 	Contact            contactFields
 	ContactDelivery    contactDeliveryFields
 	ContactBlock       contactBlockFields
@@ -533,6 +546,7 @@ var Fields = struct {
 		TotpPending:     "totpPending",
 		TotpEnabledAt:   "totpEnabledAt",
 		TotpLastStep:    "totpLastStep",
+		MuffinAskedAt:   "muffinAskedAt",
 	},
 	WorkspaceMember: memberFields{
 		User:        "user",
@@ -708,6 +722,7 @@ var Fields = struct {
 		RemoteRequest:    "remoteRequest",
 		GrantTokenHash:   "grantTokenHash",
 		SignInClient:     "signInClient",
+		WriteKeys:        "writeKeys",
 		HeldPaused:       "heldPaused",
 		Created:          "created",
 		Updated:          "updated",
@@ -1029,8 +1044,18 @@ var Fields = struct {
 		DisconnectedAt: "disconnectedAt",
 		NewIdOnReturn:  "newIdOnReturn",
 
+		Family:         "family",
+		FamilyShared:   "familyShared",
+		FamilyWithheld: "familyWithheld",
+
 		Created: "created",
 		Updated: "updated",
+	},
+	SignInFamily: signInFamilyFields{
+		User:      "user",
+		Workspace: "workspace",
+		Family:    "family",
+		Version:   "version",
 	},
 	Contact: contactFields{
 		Workspace:       "workspace",

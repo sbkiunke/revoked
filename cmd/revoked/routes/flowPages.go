@@ -19,7 +19,7 @@ import (
 const flowPageCSP = passkeyPageCSP
 
 type flowPageData struct {
-	// "request", "answers", "signin" or "connect": which script the shell runs.
+	// "request", "answers", "vault", "muffin", "signin" or "connect": which script the shell runs.
 	Page string
 	// Why the page cannot go on; empty when it can.
 	Problem string
@@ -36,13 +36,15 @@ type flowPageData struct {
 	Nonce       string
 }
 
-// BrowserFlowsRoute serves the pages a counterparty completes a flow on
+// BrowserFlowsRoute serves the pages a person completes a flow on
 // without the app (BROWSER.md §4): answering a request, and managing the
 // answers given. They call the same endpoints the app calls; the session they
 // sign in to lives in the page's memory for one visit and is never stored.
 //
 //	GET /r/{slug}          answer a request
 //	GET /answers           the answers this account has given
+//	GET /vault             the account's own entries, to read
+//	GET /muffin            connect the account in Muffin; 404 where that is off
 //	GET /connect           connect a tool (BROWSER.md §4.6)
 //	GET /s/{slug}/identity open an identity-protected share (§4.8)
 //
@@ -64,6 +66,15 @@ func BrowserFlowsRoute(app core.App, root *server.RootKey) {
 		})
 		e.Router.GET("/answers", func(re *core.RequestEvent) error {
 			return serveFlowPage(re, root, http.StatusOK, flowPageData{Page: "answers", AppLink: "revoked://open"})
+		})
+		e.Router.GET("/vault", func(re *core.RequestEvent) error {
+			return serveFlowPage(re, root, http.StatusOK, flowPageData{Page: "vault", AppLink: "revoked://open"})
+		})
+		e.Router.GET("/muffin", func(re *core.RequestEvent) error {
+			if _, on, _ := util.Muffin(); !on {
+				return linkStatusPage(re, "Page not found", "This server does not work with Muffin.", http.StatusNotFound)
+			}
+			return serveFlowPage(re, root, http.StatusOK, flowPageData{Page: "muffin", AppLink: "revoked://open"})
 		})
 		e.Router.GET("/s/{slug}/identity", func(re *core.RequestEvent) error {
 			slug := re.Request.PathValue("slug")
@@ -200,6 +211,10 @@ if (server.page === 'request') {
 ` + requestPageScript + `
 } else if (server.page === 'answers') {
 ` + answersPageScript + `
+} else if (server.page === 'vault') {
+` + vaultPageScript + `
+} else if (server.page === 'muffin') {
+` + muffinPageScript + `
 } else if (server.page === 'signin') {
 ` + signInPageScript + `
 } else if (server.page === 'connect') {
@@ -299,6 +314,7 @@ display: flex; flex-direction: column; gap: 14px;
 .summary .asked-row:last-child { border-bottom: 1px solid var(--border); }
 .summary-v { font-size: 15px; overflow-wrap: anywhere; white-space: pre-wrap; }
 .summary-v.muted { color: var(--fg-muted); }
+a.summary-v { color: inherit; text-underline-offset: 3px; }
 .entry .summary { margin: 4px 0; }
 .entry .summary .asked-row:last-child { border-bottom: 0; }
 .edit-row { padding: 12px 0; border-bottom: 1px solid var(--border); margin: 0; }
@@ -324,6 +340,8 @@ display: flex; flex-direction: column; gap: 14px;
 .choices > .flow .check-row { border: 0; padding: 0; }
 .check-reason { font-size: 13px; color: var(--fg-muted); font-style: italic; margin-top: 2px; overflow-wrap: anywhere; }
 select { width: 100%; height: 44px; padding: 0 10px; font: inherit; font-size: 15px; color: var(--fg); background: var(--field); border: 1px solid var(--control); border-radius: var(--radius-md); }
+.asked-row > .text-btn { flex: none; }
+.state { display: inline-flex; align-items: center; gap: 6px; }
 .quote { padding: 10px 14px; border-left: 3px solid var(--border); color: var(--fg-muted); font-size: 14px; overflow-wrap: anywhere; }
 textarea {
 width: 100%; min-height: 44px; padding: 10px 12px; resize: none; overflow: hidden; line-height: 1.4;

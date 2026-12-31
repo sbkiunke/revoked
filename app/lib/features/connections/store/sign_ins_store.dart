@@ -111,6 +111,11 @@ abstract class _SignInsStore with Store {
   Future<bool> disconnect(SignInService service) =>
       _control(service, 'disconnect', {'newId': newIdOnDisconnect});
 
+  /// Disconnects every service that shares an ID with [service] and gives all
+  /// of them a new one.
+  Future<bool> renewFamily(SignInService service) =>
+      _control(service, 'disconnect', {'newId': true, 'family': true});
+
   @action
   Future<bool> _control(
     SignInService service,

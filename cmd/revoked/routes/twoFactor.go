@@ -37,6 +37,7 @@ const twoFactorMaxAttempts = 5
 type twoFactorChallenge struct {
 	user     string
 	meta     map[string]any
+	web      bool
 	attempts atomic.Int32
 }
 
@@ -227,7 +228,7 @@ func TwoFactorRoute(app core.App) {
 			if _, ok := twoFactorChallenges.take(body.Challenge); !ok {
 				return invalid()
 			}
-			return apis.RecordAuthResponse(re, account, "passkey", challenge.meta)
+			return passkeyAuthResponse(re, account, challenge.meta, challenge.web)
 		})
 
 		return e.Next()
@@ -267,8 +268,8 @@ func twoFactorStatus(account *core.Record) map[string]any {
 
 // twoFactorChallengeResponse answers a passkey sign-in whose account has an
 // authenticator app: no session yet, only a challenge the code completes.
-func twoFactorChallengeResponse(re *core.RequestEvent, account *core.Record, meta map[string]any) error {
-	id := twoFactorChallenges.put(&twoFactorChallenge{user: account.Id, meta: meta}, util.TwoFactorChallengeTTL)
+func twoFactorChallengeResponse(re *core.RequestEvent, account *core.Record, meta map[string]any, web bool) error {
+	id := twoFactorChallenges.put(&twoFactorChallenge{user: account.Id, meta: meta, web: web}, util.TwoFactorChallengeTTL)
 	e := util.Errors.TwoFactorRequired
 	return re.JSON(http.StatusUnauthorized, map[string]any{
 		"code":      e.ErrorCode,

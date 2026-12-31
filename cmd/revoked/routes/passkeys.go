@@ -21,7 +21,6 @@ import (
 	"github.com/pocketbase/dbx"
 	validation "github.com/pocketbase/ozzo-validation/v4"
 	"github.com/pocketbase/ozzo-validation/v4/is"
-	"github.com/pocketbase/pocketbase/apis"
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/pocketbase/tools/security"
 )
@@ -379,12 +378,19 @@ func PasskeysRoute(app core.App, root *server.RootKey) {
 			var body struct {
 				Code     string `json:"code"`
 				Verifier string `json:"verifier"`
+				Session  string `json:"session"`
 			}
 			invalid := func() error {
 				return appErrorResponse(re, http.StatusBadRequest, &util.Errors.PasskeyGrantInvalid)
 			}
 			if err := re.BindBody(&body); err != nil || body.Code == "" || !util.ValidPKCE(body.Verifier) {
 				return invalid()
+			}
+			// "web" asks for the web vault's session (BindWebSession). Anything
+			// else unknown is refused, never answered with the app's.
+			web := body.Session == passkeySessionWeb
+			if body.Session != "" && !web {
+				return appErrorResponse(re, http.StatusBadRequest, &util.Errors.PasskeyRequestInvalid)
 			}
 			// A code is spent the moment anyone presents it, right or wrong: a
 			// stolen code cannot be retried against the verifier.
@@ -413,14 +419,14 @@ func PasskeysRoute(app core.App, root *server.RootKey) {
 			// authenticator app gets no session until the code is in: the
 			// answer is a challenge for POST /api/passkeys/token/2fa.
 			if services.TwoFactorEnabled(account) {
-				return twoFactorChallengeResponse(re, account, meta)
+				return twoFactorChallengeResponse(re, account, meta, web)
 			}
 			// The server requires one and this account has none yet: signed
 			// in, so it can set one up, and told to before anything else.
 			if util.TwoFactorRequired() {
 				meta["twoFactorSetupRequired"] = true
 			}
-			return apis.RecordAuthResponse(re, account, "passkey", meta)
+			return passkeyAuthResponse(re, account, meta, web)
 		})
 
 		e.Router.POST("/api/passkeys/tickets", func(re *core.RequestEvent) error {

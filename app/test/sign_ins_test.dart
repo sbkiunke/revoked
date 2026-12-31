@@ -426,4 +426,31 @@ void main() {
       }
     });
   }
+
+  testWidgets('new IDs for all apps that share one', (tester) async {
+    signIns = [
+      signIn('s1', 'https://game.example', link: 'l1')
+        ..['family'] = 'https://operator.example',
+      signIn('s2', 'https://shop.example')
+        ..['family'] = 'https://operator.example',
+      signIn('s3', 'https://other.example'),
+    ];
+    final router = await signedIn(tester);
+    router.go(AppRoutes.signInServiceFor('s1'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Apps by operator.example'), findsOneWidget);
+    await tester.tap(find.text('New IDs for all apps'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('This disconnects game.example, shop.example.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Get new IDs'));
+    await tester.pumpAndSettle();
+    expect(controls.single, 'disconnect {"newId":true,"family":true}');
+
+    router.go(AppRoutes.signInServiceFor('s3'));
+    await tester.pumpAndSettle();
+    expect(find.text('New IDs for all apps'), findsNothing);
+  });
 }

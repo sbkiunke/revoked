@@ -33,6 +33,7 @@ nav = [
       { "Add people" = "installation/accounts.md" },
       { "Back up your server" = "installation/backups.md" },
       { "Day-to-day running" = "installation/operations.md" },
+      { "Muffin" = "installation/muffin.md" },
     ] },
     { "Install the app" = "installation/app.md" },
   ] },

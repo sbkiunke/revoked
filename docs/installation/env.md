@@ -34,6 +34,12 @@ no `.env` file needed there.
 | `APP_STORE_URL` | — | Where your iOS build is downloaded (https) — a store listing or a release page. The `/app` page, where a computer's QR code leads, offers it to iPhones as "Download for iPhone". Unset, the page only offers to open the app. |
 | `PLAY_STORE_URL` | — | The same for Android, offered to Android phones as "Download for Android". |
 
+## Muffin
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `MUFFIN_URL` / `MUFFIN_SECRET` / `MUFFIN_APP_URL` | — | Lets people connect their account in [Muffin](muffin.md). Off unless all three are set. |
+
 ## Attestations
 
 | Variable | Default | Meaning |

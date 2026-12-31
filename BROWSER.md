@@ -1,7 +1,7 @@
 # Counterparty flows in the browser — design
 
 **Status: phases 1–4 built 2026-11-25, except attestations in the browser
-(§4.8).** Phases are in §8 and open questions in §10. Where this document and the code disagree, the code is
+(§4.8). The owner's vault can be read in the browser since 2026-12-31 (§4.9).** Phases are in §8 and open questions in §10. Where this document and the code disagree, the code is
 right and this document is out of date.
 
 "Counterparty" means anyone who acts on something an owner sent: answering a
@@ -25,7 +25,7 @@ stays, and the owner's vault stays in the app.
 | Decision | Choice | Why |
 |---|---|---|
 | Who gets the browser | Counterparties: responders, share recipients, people approving a connection or a sign-in | They never chose revoked, so an install requirement stops them. Owners did choose it |
-| Owner vault in the browser | No, not in this design | It would put full owner rights and identity keys in code the operator serves (§3.2) for the smallest gain |
+| Owner vault in the browser | Reading only, on a session that can do nothing else (§4.9). First decided against, changed 2026-12-31 | Someone who made their account in a browser has to be able to see their data there. The session carries no owner rights and no keys, which was the objection (§3.2) |
 | Answers without an account | No. Invariant 12 stays | A grant the responder cannot manage is a frozen snapshot. The browser makes the account cheap instead |
 | Account | Created inside the flow: email and a passkey on the same page | One system prompt instead of an install. Passkey sign-up already runs in the browser (`GET /passkey`) |
 | Browser session | One passkey ceremony per flow. The token stays in page memory and is never stored | A stored token in a browser is the easiest thing in this design to steal |
@@ -53,7 +53,8 @@ stays, and the owner's vault stays in the app.
 
 **Non-goals**
 
-- The owner's vault, sections, templates, members or settings in a browser.
+- Templates, members or settings in a browser. The vault and its sections can be
+  read there (§4.9), not changed yet.
 - Anonymous or guest submissions.
 - Making the browser as strong as the app. The difference is stated in the
   product (§6), not hidden.
@@ -312,6 +313,42 @@ Not unlocked:
 PRF support differs between authenticators and platforms. Where the extension
 returns nothing, these flows keep pointing to the app.
 
+### 4.9 The vault
+
+`GET /vault` shows the signed-in person's own entries in the active workspace,
+by section. The app is a link at the end of the page, never a condition.
+
+**The session.** The page asks `POST /api/passkeys/token` for `session: "web"`.
+What it gets is not the app's session with a shorter life but a token of its own
+type, signed with its own key:
+
+- It lasts 15 minutes and cannot be renewed. The page then locks and asks for
+  the passkey again.
+- PocketBase does not know the type, so any route not taught about it treats
+  the caller as nobody. `BindWebSession` lets it reach `/api/web/` and passkey
+  approvals for revealing or changing an entry, and answers `web_session_limited`
+  elsewhere.
+- Whatever ends the account's sessions ends it too.
+
+Script on the page, or someone who takes the token, can therefore read what the
+page shows for the rest of the 15 minutes. They cannot add a passkey, approve a
+service, keep the access, or change an entry without a passkey approval.
+
+**What is held back.** The server leaves hidden values and hidden file names out
+of the list. Showing one takes a passkey approval (§4.5) with the purpose
+`reveal` and the entry as the ticket. End-to-end encrypted entries are listed
+and open in the app only.
+
+**Changing a value** takes an approval with the purpose `change` and the entry
+as the ticket, each time. It covers the value only. Files and end-to-end
+encrypted entries cannot be changed here.
+
+**Not yet:** adding and deleting entries, managing shares and services, passkeys, and
+switching the workspace. `/answers` still signs in with the app's session.
+
+`GET /muffin` runs on the same session. It connects the account in Muffin
+(`docs/installation/muffin.md`) and exists only where the operator set it up.
+
 ---
 
 ## 5. Server changes
@@ -389,6 +426,7 @@ asked once.
 | CLAUDE.md: "Deep links are custom-scheme only (`revoked://`), deliberately: there is no web page for a phisher to imitate." | Replaced when phase 1 lands. The `https://` page is the default way in, passkeys protect the credential, and the page never reports a trust verdict (§3.1) |
 | CLAUDE.md, Web: "No private key ever reaches the web client" | Unchanged until phase 4, then narrowed to: no stored private key, only one derived per ceremony from a passkey |
 | Invariants 8, 12, 13 | Unchanged |
+| New: a web session reaches the web vault only | `TestWebSessionReachesOnlyTheWebVault` presents one to the collections, the token renewal, passkeys and approvals |
 | New: a browser session token is never persisted | Proposed invariant, with a test that greps the page sources for storage calls holding it |
 | New: an approval proof is bound to one ticket and one purpose under a domain-separated prefix | Proposed invariant, with a test that replays an approval across purposes and tickets |
 

@@ -15,6 +15,10 @@ const (
 	// app may wait to be exchanged: a redirect and one request.
 	PasskeyCodeTTL = 2 * time.Minute
 
+	// WebSessionTTL is how long the web vault stays open after signing in. It
+	// is not renewed: the page locks and asks for the passkey again.
+	WebSessionTTL = 15 * time.Minute
+
 	// PasskeyTicketTTL is how long a link a signed-in person made to add a
 	// passkey stays good: long enough to open it on another device.
 	PasskeyTicketTTL = 15 * time.Minute

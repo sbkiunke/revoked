@@ -20,7 +20,7 @@ func TestFlowPagesRender(t *testing.T) {
 	baseURL, _ := testutils.SetupTestApp(t)
 	api := testutils.NewPBClient(t, baseURL)
 
-	for _, path := range []string{"/r/rq-abc123", "/answers"} {
+	for _, path := range []string{"/r/rq-abc123", "/answers", "/vault"} {
 		page := api.E.GET(path).WithHeader("Accept", browserAccept).Expect().Status(http.StatusOK)
 		page.Header("Content-Type").Contains("text/html")
 		page.Header("Cache-Control").IsEqual("no-store")
@@ -60,7 +60,7 @@ func TestFlowPagesNeverStoreTheSession(t *testing.T) {
 	_, challenge := testutils.PKCEPair()
 	connect := url.Values{"client": {"https://tool.example"}, "redirect": {"https://tool.example/"}, "state": {"s"}, "challenge": {challenge}}
 	signin := newOIDCService(t, baseURL, "https://game.example").params(nil)
-	pages := map[string]string{"/r/rq-abc123": "", "/answers": "", "/s/abc123/identity": "", "/connect": connect.Encode(), "/oidc/authorize": signin.Encode()}
+	pages := map[string]string{"/r/rq-abc123": "", "/answers": "", "/vault": "", "/s/abc123/identity": "", "/connect": connect.Encode(), "/oidc/authorize": signin.Encode()}
 	for path, query := range pages {
 		body := api.E.GET(path).WithQueryString(query).WithHeader("Accept", browserAccept).Expect().Status(http.StatusOK).Body().Raw()
 		for _, forbidden := range []string{"sessionStorage", "document.cookie", "indexedDB"} {

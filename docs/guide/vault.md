@@ -29,6 +29,18 @@ A record does not become public merely because it exists in the vault.
 [Sharing](sharing.md) grants access through a link; workspace visibility
 determines which members can see it in the app.
 
+## In a browser {#browser}
+
+`https://<server>/vault` shows the vault without the app. It signs in with the
+same passkey, or creates an account.
+
+- Entries can be read and files downloaded. The value of an entry can be
+  changed after confirming with the passkey. Everything else is done in the app.
+- A [hidden record](#hidden-records) is shown after confirming with the passkey
+  again.
+- [Encrypted](encryption.md) records are listed, and open in the app only.
+- The page locks 15 minutes after signing in, and when it is left.
+
 ## Records {#records}
 
 A record is a single piece of information with a label and a value. Its

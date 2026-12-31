@@ -437,7 +437,8 @@ a change at the next sign-in.
 
 `sub` is different at every service: the same person signing in to two
 services gives each its own identifier, so services cannot match their users
-with each other. Each of the person's workspaces is a separate account as well:
+with each other, unless the person allows it for the apps of one operator
+([One ID across your apps](#one-id-across-your-apps)). Each of the person's workspaces is a separate account as well:
 signing in from another workspace gives the service another `sub`, and no name
 or entry chosen in the first workspace is offered. `sub` stays the same for one
 service and workspace across sign-ins, unless the person asks for a new one
@@ -445,6 +446,55 @@ service and workspace across sign-ins, unless the person asks for a new one
 
 The person can decline every scope but `openid` in the app. The
 `scope` returned by the token endpoint lists what was granted.
+
+## One ID across your apps
+
+An operator with several apps can ask for one more ID, which is the same in all
+of them. The apps are listed at a fixed address on the operator's own origin:
+
+```
+GET https://operator.example/.well-known/revoked-family.json
+```
+
+```json
+{
+  "version": 1,
+  "members": ["https://shop.example", "https://club.example"]
+}
+```
+
+Each member is the exact origin the app uses as its `client_id`. There are no
+wildcards, and at most 20 members. The file is served over HTTPS without a
+redirect and is at most 16 KB. The issuer keeps it for an hour.
+
+An app on the list asks for the ID in the `claims` parameter:
+
+```json
+{ "id_token": { "revoked_family": { "value": "https://operator.example" } } }
+```
+
+The approval page then shows one more row with the operator's origin and all
+members. It is not ticked unless the person ticked it the last time. If they
+agree, the ID token and userinfo contain:
+
+```json
+{
+  "sub": "4kS0…",
+  "revoked_family": { "id": "https://operator.example", "sub": "Zt91…" }
+}
+```
+
+Rules for the apps:
+
+- Accounts are found by `iss` and `sub`, as before. The family ID is never a
+  login: it only connects accounts that are already signed in. Otherwise
+  whoever takes over the list could get into accounts.
+- Store it together with `iss`. Anyone can run a Revoked server and issue any
+  ID they like.
+- A missing `revoked_family` is an ordinary answer: the person declined, the list
+  could not be read, or the issuer is older. The sign-in works without it.
+
+An app gets the ID of one family only. The ID differs per workspace, like `sub`.
 
 ## Asking for vault entries
 
@@ -541,6 +591,38 @@ The grant appears in the person's app as a link of their own, labelled with
 the service's origin. Signing in again and sharing again updates that same
 link and replaces its token.
 
+### Changing shared entries
+
+A service that keeps the same information as the person's vault can ask to
+change the entries as well, so that an edit on either side reaches the other:
+
+```json
+{ "userinfo": { "revoked_links": { "values": ["opening_hours"], "write": true } } }
+```
+
+The approval screen then has one more choice, which is not ticked unless the
+person ticked it the last time. In the browser, a person without a matching
+entry can also leave filling a new one to the service. Its value is `-` until
+the service writes to it.
+
+The grant lists what may be changed as `write`. A service must expect an empty
+list, and then only read:
+
+```json
+{ "id": "q8w2…", "token": "…", "keys": ["opening_hours"], "write": ["opening_hours"] }
+```
+
+```
+POST /api/grants/write
+{ "id": "q8w2…", "token": "…", "etag": "…", "values": { "opening_hours": "Mo 09:00-18:00" } }
+```
+
+Sending the `etag` of the last read keeps a change the person made in the
+meantime: the answer is then `412` with `grant_changed`. Only the value of an
+entry can be changed, never its key, label or type, and never a file or an
+encrypted entry. The change is made to the entry itself, so everything else
+that reads it sees the new value too.
+
 Every approval also leaves a row in the person's `signIns` collection: the
 service's origin, the scopes it has learned, its link if it has one, where its
 name comes from, and when the person last signed in. The app lists these under **Settings → Connected
@@ -571,6 +653,11 @@ service keeps for itself, so a person stays signed in with you until you end it.
 
 The endpoints are `POST /api/sign-ins/{id}/pause`, `/resume` and `/disconnect`
 with `{"newId": true}`, in the [reference](reference/openid-connect.md).
+
+After a new ID, the service never gets a [shared ID](#one-id-across-your-apps)
+again, because that would tell it who came back. The person can instead ask for
+new IDs in all apps of the operator (`{"newId": true, "family": true}`): all of
+them are disconnected, and the shared ID is replaced as well.
 
 A new `sub` is unrelated to the old one, and the grant that comes with the next
 share has a new id. Treat that sign-in like anyone else's first one: a new person

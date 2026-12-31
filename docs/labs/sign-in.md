@@ -71,7 +71,8 @@ Behind the scenes, it read the address from your server:
 ```
 
 `sub` is an ID made just for this shop. Sign in to another service, and it gets a
-different one, so services can't match their users.
+different one, so services can't match their users. The apps of one operator can
+ask you for a shared ID, and get it only if you tick the box.
 
 ## 6. Change your address
 
