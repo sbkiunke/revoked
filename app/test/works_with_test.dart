@@ -99,7 +99,7 @@ void main() {
       final catalog = WorksWithCatalog.parse(body);
       expect(catalog, isNotNull);
       final slugs = catalog!.services.map((s) => s.slug);
-      expect(slugs, containsAll(['notfallkarte', 'mietunterlagen', 'packet']));
+      expect(slugs, containsAll(['mietunterlagen', 'packet']));
       expect(catalog.tools.map((t) => t.slug), [
         'revoked-sign-in',
         'revoked-js',

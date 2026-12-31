@@ -41,7 +41,7 @@ the same time.
 | Run your own server, or install the app | [Installation](installation/index.md) |
 | Keep a vault, share secrets, collect data | [Guide](guide/index.md) |
 | Write scripts or connect your own systems | [Developer API](api/index.md) |
-| Let a tool ask for your data without ever holding it, such as an emergency card | [Tools & link proposals](guide/tools.md), [Notfallkarte](guide/notfallkarte.md) |
+| Let a tool ask for your data without ever holding it, such as an emergency card | [Tools & link proposals](guide/tools.md) |
 
 Run Revoked on your own server, and your data, your keys and your domain
 all stay under your control. The app connects to whichever server you

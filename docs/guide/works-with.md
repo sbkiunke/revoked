@@ -1,7 +1,7 @@
 # Works with Revoked
 
 **Works with Revoked** is a tab in the app that lists services and tools
-built on Revoked, such as [Notfallkarte](notfallkarte.md). Each listing is
+built on Revoked, such as [Packet](https://packet.revoked.link). Each listing is
 reviewed before it appears. A tool that is not listed works exactly as well;
 the list only helps to find one.
 
