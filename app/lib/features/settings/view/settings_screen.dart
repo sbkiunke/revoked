@@ -24,6 +24,7 @@ import 'package:revoked_app/core/widgets/app_list_page.dart';
 import 'package:revoked_app/core/router/app_router.dart';
 import 'package:revoked_app/core/widgets/app_list_row.dart';
 import 'package:revoked_app/core/widgets/app_toast.dart';
+import 'package:revoked_app/core/widgets/kiunke_badge.dart';
 import 'package:revoked_app/core/widgets/version_summary.dart';
 import 'package:revoked_app/core/widgets/official_server_badge.dart';
 import 'package:revoked_app/features/settings/view/settings_pages.dart';
@@ -396,6 +397,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onTap: _confirmDeleteAccount,
           ),
         ],
+      ),
+      Center(
+        child: KiunkeBadge(
+          app: 'revoked',
+          version: AppConfig.appVersion,
+          dark: Theme.of(context).brightness == Brightness.dark,
+          // The state is the one of the official server. It says nothing
+          // about a server someone runs themselves, so that app never asks.
+          source: AppConfig.isOfficialServer(Stores.api.baseUrl)
+              ? Uri.parse('https://revoked.link/apps.json')
+              : null,
+          onOpen: () => launchUrl(
+            Uri.parse('https://kiunke.dev'),
+            mode: LaunchMode.externalApplication,
+          ),
+        ),
       ),
     ];
     return _SettingsGridLayout(groups: groups);
